@@ -1,0 +1,96 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppNotification } from '@/types/workforce';
+import { getNotifications, markAllNotificationsRead, markNotificationRead } from '@/lib/store';
+import { formatDate, formatTime } from '@/lib/calculations';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Bell, CheckCheck, CheckCircle2, XCircle } from 'lucide-react';
+
+const POLL_MS = 30_000;
+
+interface Props { onOpenLink: (link: NonNullable<AppNotification['link']>) => void; }
+
+/** Bell with the signed-in person's own notifications. The database creates them; RLS returns only theirs. */
+export default function NotificationBell({ onOpenLink }: Props) {
+  const [items, setItems] = useState<AppNotification[]>([]);
+  const [open, setOpen] = useState(false);
+
+  const load = useCallback(async () => { setItems(await getNotifications()); }, []);
+
+  // refresh on a timer and whenever the window regains focus
+  useEffect(() => {
+    load();
+    const id = window.setInterval(load, POLL_MS);
+    const onFocus = () => load();
+    window.addEventListener('focus', onFocus);
+    return () => { window.clearInterval(id); window.removeEventListener('focus', onFocus); };
+  }, [load]);
+  useEffect(() => { if (open) load(); }, [open, load]);
+
+  const unread = items.filter(n => !n.readAt).length;
+
+  const markOne = async (n: AppNotification) => {
+    if (n.readAt) return;
+    setItems(list => list.map(x => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)));
+    try { await markNotificationRead(n.id); } catch { await load(); }
+  };
+  const markAll = async () => {
+    const now = new Date().toISOString();
+    setItems(list => list.map(x => (x.readAt ? x : { ...x, readAt: now })));
+    try { await markAllNotificationsRead(); } catch { await load(); }
+  };
+  const openItem = async (n: AppNotification) => {
+    await markOne(n);
+    if (n.link) { setOpen(false); onOpenLink(n.link); }
+  };
+
+  const label = unread > 0 ? `Notifications, ${unread} unread / Notificaciones, ${unread} sin leer` : 'Notifications / Notificaciones';
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className="relative" aria-label={label} title={label}>
+          <Bell className="h-4 w-4" />
+          {unread > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold leading-[1.1rem] text-center">
+              {unread > 9 ? '9+' : unread}
+            </span>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[min(24rem,calc(100vw-2rem))] p-0">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border">
+          <p className="text-sm font-semibold">Notifications / Notificaciones</p>
+          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" disabled={unread === 0} onClick={markAll}>
+            <CheckCheck className="h-3.5 w-3.5" /> Mark all read / Marcar todas
+          </Button>
+        </div>
+        <div className="max-h-[60vh] overflow-y-auto">
+          {items.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center px-4 py-10">You have no notifications / No tienes notificaciones</p>
+          ) : items.map(n => {
+            const ok = n.type.endsWith('.approved');
+            return (
+              <div key={n.id} className={`flex gap-3 px-4 py-3 border-b border-border/60 last:border-0 ${n.readAt ? '' : 'bg-accent/40'}`}>
+                {ok ? <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-success" /> : <XCircle className="h-4 w-4 mt-0.5 shrink-0 text-destructive" />}
+                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openItem(n)}>
+                  <p className={`text-sm ${n.readAt ? 'font-medium' : 'font-semibold'}`}>{n.title}</p>
+                  {n.body && <p className="text-xs text-muted-foreground whitespace-pre-line mt-0.5">{n.body}</p>}
+                  <p className="text-[11px] text-muted-foreground mt-1">{formatDate(n.createdAt)} {formatTime(n.createdAt)}</p>
+                </button>
+                {n.readAt ? (
+                  <span className="sr-only">Read / Leída</span>
+                ) : (
+                  <button type="button" className="h-6 shrink-0 text-[11px] text-primary underline" onClick={() => markOne(n)}
+                    aria-label="Mark as read / Marcar como leída">
+                    <span className="inline-block h-2 w-2 rounded-full bg-primary mr-1" aria-hidden />Read / Leída
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

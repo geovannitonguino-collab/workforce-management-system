@@ -62,6 +62,18 @@ export interface LeaveRequest {
   reason: string;
   usesPtoBalance?: boolean;
   medicalProofIds?: string[]; // references to MedicalProof entries
+  resolutionNote?: string;    // optional reason written by whoever approved or rejected it
+  resolvedAt?: string;
+  createdAt: string;
+}
+
+export interface AppNotification {
+  id: string;
+  type: 'leave.approved' | 'leave.rejected' | 'correction.approved' | 'correction.rejected';
+  title: string;
+  body?: string;
+  link?: 'leave-history' | 'time-corrections';
+  readAt?: string;
   createdAt: string;
 }
 

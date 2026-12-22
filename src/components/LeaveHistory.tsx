@@ -80,7 +80,7 @@ export default function LeaveHistory({ employee }: Props) {
   );
 
   return (
-    <div className="stat-card">
+    <div className="stat-card scroll-mt-24" id="leave-history">
       <div className="flex items-center gap-2 mb-4">
         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
           <History className="h-5 w-5 text-primary" /> Leave History
@@ -128,6 +128,7 @@ export default function LeaveHistory({ employee }: Props) {
               <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{req.hours}h ({(req.hours/8).toFixed(1)}d)</span>
             </div>
             {req.unpaidHours > 0 && <p className="text-xs text-destructive mt-1">{req.unpaidHours}h unpaid</p>}
+            {req.resolutionNote && <p className="text-xs text-muted-foreground mt-1">Response / Respuesta: {req.resolutionNote}</p>}
           </div>
         ))}
       </div>
@@ -151,6 +152,7 @@ export default function LeaveHistory({ employee }: Props) {
                 </div>
               </div>
               {selected.reason && <div><p className="text-sm text-muted-foreground mb-1">Reason</p><p className="text-sm bg-muted/50 p-2.5 rounded-lg">{selected.reason}</p></div>}
+              {selected.resolutionNote && <div><p className="text-sm text-muted-foreground mb-1">Response / Respuesta</p><p className="text-sm bg-muted/50 p-2.5 rounded-lg">{selected.resolutionNote}</p></div>}
               <p className="text-xs text-muted-foreground">Submitted {formatDate(selected.createdAt)}</p>
               {proofs.length > 0 && (
                 <div>

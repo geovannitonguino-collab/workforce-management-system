@@ -77,7 +77,7 @@ export default function TimeCorrections({ employee }: { employee: Employee }) {
   };
 
   return (
-    <div className="stat-card">
+    <div className="stat-card scroll-mt-24" id="time-corrections">
       <div className="flex items-center gap-2 mb-3">
         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
           <FilePenLine className="h-5 w-5 text-primary" /> Time Corrections
@@ -152,7 +152,7 @@ export default function TimeCorrections({ employee }: { employee: Employee }) {
                 {c.kind === 'void' && entryLabel(c.entryId)}
               </p>
               <p className="text-xs mt-1">"{c.reason}"</p>
-              {c.resolutionNote && <p className="text-xs text-muted-foreground mt-1">Admin: {c.resolutionNote}</p>}
+              {c.resolutionNote && <p className="text-xs text-muted-foreground mt-1">Response / Respuesta: {c.resolutionNote}</p>}
             </div>
           ))}
         </div>

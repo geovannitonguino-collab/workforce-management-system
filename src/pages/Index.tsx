@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import Login from '@/pages/Login';
 import ResetPassword from '@/pages/ResetPassword';
 import ChangePasswordDialog from '@/components/ChangePasswordDialog';
+import NotificationBell from '@/components/NotificationBell';
 import TermsGate from '@/components/TermsGate';
 import { TERMS_VERSION } from '@/lib/legal';
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,12 @@ export default function Index() {
     else setView('employee');
   }, [canManage]);
 
+  // a notification opens the person's own view and scrolls to the related section
+  const openLink = (link: 'leave-history' | 'time-corrections') => {
+    setView('employee');
+    window.setTimeout(() => document.getElementById(link)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+  };
+
   if (authLoading) return null;
   if (recovering && session) return <ResetPassword />;
   if (!session) return <Login />;
@@ -78,6 +85,7 @@ export default function Index() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             <span className="text-sm text-muted-foreground hidden sm:inline">{currentEmployee?.name ?? session.user.email}</span>
+            {currentEmployee && <NotificationBell onOpenLink={openLink} />}
             <ChangePasswordDialog />
             <Button variant="outline" size="sm" onClick={signOut} aria-label="Sign out"><LogOut className="h-4 w-4" /><span className="hidden sm:inline"> Sign out</span></Button>
           </div>

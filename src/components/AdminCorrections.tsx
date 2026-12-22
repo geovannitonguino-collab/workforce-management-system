@@ -60,7 +60,7 @@ export default function AdminCorrections({ employees, onResolved, showAudit: can
                 <p className="text-sm">{describe(c)}</p>
                 <p className="text-xs text-muted-foreground">"{c.reason}"</p>
                 <div className="flex gap-2 items-center">
-                  <Input className="h-8 text-xs" placeholder="Note (optional)" value={notes[c.id] ?? ''}
+                  <Input className="h-8 text-xs" maxLength={500} placeholder="Reason (optional) / Motivo (opcional)" aria-label="Reason (optional) / Motivo (opcional)" value={notes[c.id] ?? ''}
                     onChange={e => setNotes(n => ({ ...n, [c.id]: e.target.value }))} />
                   <Button size="sm" className="h-8 gap-1" disabled={busy === c.id} onClick={() => resolve(c, true)}>
                     {busy === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} Approve

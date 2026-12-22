@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { AdjustmentKind, ContractDocument, DeductionLine, ContractFormValues, ContractRecord, OrgSettings, Weekday, Surcharges } from '@/types/contract';
 import type { PayAdjustmentRecord } from '@/lib/payrollRun';
-import { Employee, TimeEntry, LeaveRequest, MedicalProof, TimeCorrection, AuditEvent, BillingStatus, Department, CorrectionKind, ClockAction } from '@/types/workforce';
+import { Employee, TimeEntry, LeaveRequest, MedicalProof, TimeCorrection, AuditEvent, BillingStatus, Department, CorrectionKind, ClockAction, AppNotification } from '@/types/workforce';
 
 function toEmployee(r: Record<string, unknown>): Employee {
   return {
@@ -31,6 +31,7 @@ function toLeaveRequest(r: Record<string, unknown>): LeaveRequest {
     hours: Number(r.hours), isPaid: r.is_paid as boolean,
     unpaidHours: Number(r.unpaid_hours), status: r.status as LeaveRequest['status'],
     reason: (r.reason as string) ?? '', usesPtoBalance: r.uses_pto_balance as boolean | undefined,
+    resolutionNote: (r.resolution_note as string | null) ?? undefined, resolvedAt: (r.resolved_at as string | null) ?? undefined,
     createdAt: r.created_at as string,
   };
 }
@@ -119,7 +120,32 @@ export async function updateLeaveRequest(id: string, updates: Partial<LeaveReque
   if (updates.unpaidHours !== undefined) row.unpaid_hours = updates.unpaidHours;
   if (updates.reason !== undefined) row.reason = updates.reason;
   if (updates.usesPtoBalance !== undefined) row.uses_pto_balance = updates.usesPtoBalance;
+  // only sent when written, so approving keeps working before the database has the column
+  if (updates.resolutionNote?.trim()) row.resolution_note = updates.resolutionNote.trim();
   const { error } = await supabase.from('leave_requests').update(row).eq('id', id);
+  if (error) throw error;
+}
+
+// ---------------------------------------------------------------- notifications (created by the database, read here)
+function toNotification(r: Record<string, unknown>): AppNotification {
+  return {
+    id: r.id as string, type: r.type as AppNotification['type'], title: r.title as string,
+    body: (r.body as string | null) ?? undefined, link: (r.link as AppNotification['link'] | null) ?? undefined,
+    readAt: (r.read_at as string | null) ?? undefined, createdAt: r.created_at as string,
+  };
+}
+/** The signed-in person's notifications, newest first. Returns [] if the table is not available yet. */
+export async function getNotifications(limit = 50): Promise<AppNotification[]> {
+  const { data, error } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(limit);
+  if (error) return [];
+  return (data ?? []).map(toNotification);
+}
+export async function markNotificationRead(id: string): Promise<void> {
+  const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id).is('read_at', null);
+  if (error) throw error;
+}
+export async function markAllNotificationsRead(): Promise<void> {
+  const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null);
   if (error) throw error;
 }
 

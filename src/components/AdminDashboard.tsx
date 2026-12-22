@@ -43,8 +43,14 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
-  const approve = async (id: string) => { await updateLeaveRequest(id, { status: 'approved' }); await loadAll(); };
-  const reject  = async (id: string) => { await updateLeaveRequest(id, { status: 'rejected' }); await loadAll(); };
+  const [leaveNotes, setLeaveNotes] = useState<Record<string, string>>({});
+  const resolveLeave = async (id: string, status: 'approved' | 'rejected') => {
+    await updateLeaveRequest(id, { status, resolutionNote: leaveNotes[id] });
+    setLeaveNotes(n => { const { [id]: _done, ...rest } = n; return rest; });
+    await loadAll();
+  };
+  const approve = (id: string) => resolveLeave(id, 'approved');
+  const reject  = (id: string) => resolveLeave(id, 'rejected');
 
   if (loading) return (
     <div className="flex items-center justify-center py-32 gap-3 text-muted-foreground">
@@ -101,8 +107,8 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
             {pending.map(lr => {
               const emp = employees.find(e => e.id === lr.employeeId);
               return (
-                <div key={lr.id} className="flex flex-col sm:flex-row sm:items-center justify-between bg-card border border-secondary/40 rounded-xl p-3.5 gap-3">
-                  <div className="min-w-0">
+                <div key={lr.id} className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between bg-card border border-secondary/40 rounded-xl p-3.5 gap-3">
+                  <div className="min-w-0 sm:basis-full lg:basis-auto">
                     <p className="text-sm font-semibold text-foreground">{emp?.name}</p>
                     <div className="flex flex-wrap items-center gap-x-2 mt-0.5 text-xs text-muted-foreground">
                       <span className="capitalize font-medium">{lr.category}</span>
@@ -111,6 +117,9 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
                       {lr.unpaidHours > 0 && <span className="text-destructive font-medium">{lr.unpaidHours}h unpaid</span>}
                     </div>
                   </div>
+                  <Input className="h-9 text-xs sm:flex-1 sm:min-w-[14rem]" maxLength={500}
+                    placeholder="Reason (optional) / Motivo (opcional)" aria-label="Reason (optional) / Motivo (opcional)"
+                    value={leaveNotes[lr.id] ?? ''} onChange={e => setLeaveNotes(n => ({ ...n, [lr.id]: e.target.value }))} />
                   <div className="flex gap-2 sm:shrink-0">
                     <Button size="sm" onClick={() => approve(lr.id)}
                       className="h-9 flex-1 sm:flex-none gap-1.5 bg-success hover:bg-success/90 text-success-foreground">
