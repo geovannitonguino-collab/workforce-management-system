@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getEmployees, getOrganizationName } from '@/lib/store';
-import { AppView, Employee, isDirectorRole } from '@/types/workforce';
+import { AppView, Employee, NotificationLink, isDirectorRole } from '@/types/workforce';
 import EmployeeDashboard from '@/components/EmployeeDashboard';
 import AdminDashboard from '@/components/AdminDashboard';
 import { useAuth } from '@/lib/auth';
@@ -51,7 +51,7 @@ export default function Index() {
   }, [canManage]);
 
   // a notification opens the person's own view and scrolls to the related section
-  const openLink = (link: 'leave-history' | 'time-corrections') => {
+  const openLink = (link: NotificationLink) => {
     setView('employee');
     window.setTimeout(() => document.getElementById(link)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
   };

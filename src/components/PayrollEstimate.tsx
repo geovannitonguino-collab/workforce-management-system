@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Employee } from '@/types/workforce';
 import { Period } from '@/types/contract';
-import { getContracts, getHolidays, getLeaveRequests, getOrganizationName, getOrgSettings, getPayAdjustments, getTimeEntries } from '@/lib/store';
+import { getContracts, getHolidays, getLeaveRequests, getOrganizationName, getOrgSettings, getPayAdjustments, getPayrollPayments, getTimeEntries } from '@/lib/store';
+import { PayrollPayment } from '@/types/workforce';
 import { buildPayslipHtml, printHtml } from '@/lib/printDocs';
 import { getToday } from '@/lib/calculations';
 import { formatMoney, runPayroll } from '@/lib/payrollRun';
 import { periodFor, periodLabel, shiftPeriod } from '@/lib/periods';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, ChevronLeft, ChevronRight, DollarSign, Loader2, Printer } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, DollarSign, Loader2, Printer } from 'lucide-react';
 
 interface Props { employee: Employee; }
 
@@ -17,15 +18,18 @@ export default function PayrollEstimate({ employee }: Props) {
   const [data, setData] = useState<Parameters<typeof runPayroll>[0] | null>(null);
   const [company, setCompany] = useState('');
   const [blocked, setBlocked] = useState(false);
+  const [payments, setPayments] = useState<PayrollPayment[]>([]);
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [contracts, entries, leaves, adjustments, holidays, org, companyName] = await Promise.all([
+      const [contracts, entries, leaves, adjustments, holidays, org, companyName, paid] = await Promise.all([
         getContracts(employee.id), getTimeEntries(employee.id), getLeaveRequests(employee.id), getPayAdjustments(), getHolidays(), getOrgSettings(), getOrganizationName(),
+        getPayrollPayments(period.from, period.to),
       ]);
       if (!alive) return;
       setCompany(companyName ?? '');
+      setPayments(paid.filter(p => p.employeeId === employee.id).sort((a, b) => a.periodFrom.localeCompare(b.periodFrom)));
       setData({
         employees: [employee], contracts, entries, leaves, adjustments: adjustments.filter(a => a.employeeId === employee.id),
         holidays: holidays.map(h => h.date), timeZone: org?.timeZone ?? 'UTC', period,
@@ -41,7 +45,7 @@ export default function PayrollEstimate({ employee }: Props) {
   const m = (n: number) => formatMoney(n, res?.currency ?? 'USD');
 
   return (
-    <div className="stat-card space-y-4">
+    <div className="stat-card space-y-4 scroll-mt-24" id="estimated-pay">
       <div className="flex items-center gap-2">
         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><DollarSign className="h-5 w-5 text-primary" /> Estimated pay</h3>
         <div className="ml-auto flex items-center gap-1">
@@ -50,6 +54,15 @@ export default function PayrollEstimate({ employee }: Props) {
           <Button size="sm" variant="outline" className="h-7 w-7 p-0" aria-label="Next month" onClick={() => setPeriod(shiftPeriod('month', period, 1))}><ChevronRight className="h-4 w-4" /></Button>
         </div>
       </div>
+
+      {payments.map(p => (
+        <p key={p.id} className="text-sm flex flex-wrap items-center gap-1.5 rounded-lg bg-success/10 text-success px-3 py-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span className="font-semibold">Paid on {p.paidOn} / Pagado el {p.paidOn}</span>
+          <span className="text-foreground">· {formatMoney(p.amount, p.currency)}{p.periodFrom !== period.from || p.periodTo !== period.to ? ` · ${p.periodFrom} → ${p.periodTo}` : ''}</span>
+          {p.note && <span className="w-full text-xs text-muted-foreground">{p.note}</span>}
+        </p>
+      ))}
 
       {!run ? (
         <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>

@@ -4,7 +4,7 @@ import { getNotifications, markAllNotificationsRead, markNotificationRead } from
 import { formatDate, formatTime } from '@/lib/calculations';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Bell, CheckCheck, CheckCircle2, XCircle } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCheck, CheckCircle2, XCircle } from 'lucide-react';
 
 const POLL_MS = 30_000;
 
@@ -69,10 +69,14 @@ export default function NotificationBell({ onOpenLink }: Props) {
           {items.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center px-4 py-10">You have no notifications / No tienes notificaciones</p>
           ) : items.map(n => {
-            const ok = n.type.endsWith('.approved');
+            const icon = n.type.endsWith('.approved') || n.type === 'payment.paid'
+              ? <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-success" />
+              : n.type === 'payment.unmarked'
+                ? <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-warning" />
+                : <XCircle className="h-4 w-4 mt-0.5 shrink-0 text-destructive" />;
             return (
               <div key={n.id} className={`flex gap-3 px-4 py-3 border-b border-border/60 last:border-0 ${n.readAt ? '' : 'bg-accent/40'}`}>
-                {ok ? <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-success" /> : <XCircle className="h-4 w-4 mt-0.5 shrink-0 text-destructive" />}
+                {icon}
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openItem(n)}>
                   <p className={`text-sm ${n.readAt ? 'font-medium' : 'font-semibold'}`}>{n.title}</p>
                   {n.body && <p className="text-xs text-muted-foreground whitespace-pre-line mt-0.5">{n.body}</p>}

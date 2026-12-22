@@ -3,7 +3,11 @@ import { Employee } from '@/types/workforce';
 import { AdjustmentKind, ContractRecord, HourKind, Period } from '@/types/contract';
 import {
   addPayAdjustment, deletePayAdjustment, getContracts, getHolidays, getLeaveRequests, getOrganizationName, getOrgSettings, getPayAdjustments, getTimeEntries,
+  getPayrollPayments, markPayrollPaid, unmarkPayrollPaid,
 } from '@/lib/store';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { buildPayslipHtml, printHtml } from '@/lib/printDocs';
 import { getToday } from '@/lib/calculations';
 import { runPayroll, formatMoney, PayAdjustmentRecord, PayrollRow } from '@/lib/payrollRun';
@@ -14,8 +18,8 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { AlertTriangle, ChevronLeft, ChevronRight, Download, FileText, Loader2, Printer, Trash2 } from 'lucide-react';
-import { LeaveRequest, TimeEntry } from '@/types/workforce';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Download, FileText, Loader2, Printer, Trash2 } from 'lucide-react';
+import { LeaveRequest, PayrollPayment, TimeEntry } from '@/types/workforce';
 import type { Holiday } from '@/lib/store';
 
 const KIND_LABEL: Record<HourKind, string> = {
@@ -23,6 +27,10 @@ const KIND_LABEL: Record<HourKind, string> = {
   otDay: 'Overtime, daytime', otNight: 'Overtime, night', otHolidayDay: 'Overtime, Sunday / holiday day', otHolidayNight: 'Overtime, Sunday / holiday night',
 };
 const ADJ_LABEL: Record<AdjustmentKind, string> = { commission: 'Commission', bonus: 'Bonus', reimbursement: 'Expense refund', deduction: 'Deduction' };
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+/** The amount recorded when the period was marked paid no longer matches today's calculation. */
+const amountChanged = (p: PayrollPayment, net: number, currency: string) => p.currency !== currency || Math.abs(p.amount - cents(net)) >= 0.01;
 
 interface Props {
   employees: Employee[];
@@ -52,6 +60,20 @@ export default function PayrollPanel({ employees, currentEmployee, isDirector, o
   }, []);
   useEffect(() => { load(); }, [load, reloadKey]);
 
+  // payment status: only the director reads and changes it
+  const [payments, setPayments] = useState<PayrollPayment[]>([]);
+  const loadPayments = useCallback(async () => {
+    setPayments(isDirector ? await getPayrollPayments(period.from, period.to) : []);
+  }, [isDirector, period.from, period.to]);
+  useEffect(() => { loadPayments(); }, [loadPayments, reloadKey]);
+  const paymentFor = (employeeId: string) => payments.find(p => p.employeeId === employeeId && p.periodFrom === period.from && p.periodTo === period.to);
+
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkDate, setBulkDate] = useState(getToday());
+  const [bulkNote, setBulkNote] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+
   const run = useMemo(() => data && runPayroll({
     employees, contracts: data.contracts, entries: data.entries, leaves: data.leaves, adjustments: data.adjustments,
     holidays: data.holidays.map(h => h.date), timeZone: data.timeZone, period,
@@ -79,6 +101,21 @@ export default function PayrollPanel({ employees, currentEmployee, isDirector, o
   };
 
   const detailRow = run?.rows.find(r => r.employee.id === detail);
+  const unpaidRows = isDirector && run ? run.rows.filter(r => r.result && !paymentFor(r.employee.id)) : [];
+
+  const markAll = async () => {
+    setBulkBusy(true); setBulkError(null);
+    try {
+      await markPayrollPaid(unpaidRows.map(r => ({
+        employeeId: r.employee.id, periodFrom: period.from, periodTo: period.to,
+        currency: r.result!.currency, amount: r.result!.net, paidOn: bulkDate, note: bulkNote,
+      })));
+      setBulkOpen(false); setBulkNote('');
+      await loadPayments();
+    } catch {
+      setBulkError('Could not save the payments. Nothing was marked. / No se pudieron guardar los pagos. No se marcó nada.');
+    } finally { setBulkBusy(false); }
+  };
 
   return (
     <div className="stat-card space-y-4">
@@ -95,8 +132,43 @@ export default function PayrollPanel({ employees, currentEmployee, isDirector, o
           <span className="text-sm font-medium flex-1 sm:flex-none sm:min-w-[11rem] text-center">{periodLabel(period)}</span>
           <Button size="sm" variant="outline" className="h-8 w-8 p-0" aria-label="Next period" onClick={() => setPeriod(shiftPeriod(kind, period, 1))}><ChevronRight className="h-4 w-4" /></Button>
           <Button size="sm" variant="outline" className="h-8 gap-1 text-xs" onClick={exportCSV} disabled={!run}><Download className="h-3.5 w-3.5" /> CSV</Button>
+          {isDirector && (
+            <Button size="sm" className="h-8 gap-1 text-xs" disabled={unpaidRows.length === 0} onClick={() => { setBulkError(null); setBulkOpen(true); }}>
+              <CheckCircle2 className="h-3.5 w-3.5" /> Mark all as paid / Marcar todos como pagados
+            </Button>
+          )}
         </div>
       </div>
+
+      <AlertDialog open={bulkOpen} onOpenChange={o => !bulkBusy && setBulkOpen(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mark all as paid? / ¿Marcar todos como pagados?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {unpaidRows.length} {unpaidRows.length === 1 ? 'person' : 'people'} will be marked as paid for {periodLabel(period)}, and each one will get a notification.
+              {' '}Se {unpaidRows.length === 1 ? 'marcará 1 persona' : `marcarán ${unpaidRows.length} personas`} como pagadas y cada una recibirá un aviso.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-3">
+            <div className="max-h-40 overflow-y-auto rounded-lg border border-border/60 divide-y divide-border/60 text-sm">
+              {unpaidRows.map(r => (
+                <div key={r.employee.id} className="flex justify-between px-3 py-1.5"><span>{r.employee.name}</span><span className="font-mono">{formatMoney(r.result!.net, r.result!.currency)}</span></div>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div><Label className="text-xs">Paid on / Pagado el</Label><Input type="date" className="h-8" value={bulkDate} onChange={e => e.target.value && setBulkDate(e.target.value)} /></div>
+              <div><Label className="text-xs">Note / Nota</Label><Input className="h-8" maxLength={500} value={bulkNote} onChange={e => setBulkNote(e.target.value)} placeholder="Optional / Opcional" /></div>
+            </div>
+            {bulkError && <p className="text-xs text-destructive">{bulkError}</p>}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkBusy}>Cancel / Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={bulkBusy} onClick={e => { e.preventDefault(); markAll(); }}>
+              {bulkBusy && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />} Mark paid and notify / Marcar y avisar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {kind === 'custom' && (
         <div className="flex flex-wrap items-center gap-2">
@@ -142,7 +214,7 @@ export default function PayrollPanel({ employees, currentEmployee, isDirector, o
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  {['Person', 'Hours', 'Base', 'Extras', 'Time off', 'Commissions', 'Total', 'Net'].map(h => (
+                  {['Person', 'Hours', 'Base', 'Extras', 'Time off', 'Commissions', 'Total', 'Net', ...(isDirector ? ['Status / Estado'] : [])].map(h => (
                     <TableHead key={h} className={`font-semibold text-xs ${h === 'Person' ? '' : 'text-right'}`}>{h}</TableHead>
                   ))}
                 </TableRow>
@@ -164,6 +236,7 @@ export default function PayrollPanel({ employees, currentEmployee, isDirector, o
                       <TableCell className="text-right font-mono text-sm">{m(res.pay.commissions + res.pay.reimbursements - res.pay.deductions)}</TableCell>
                       <TableCell className="text-right font-mono text-sm">{m(res.gross)}</TableCell>
                       <TableCell className="text-right font-bold text-primary">{m(res.net)}</TableCell>
+                      {isDirector && <TableCell className="text-right"><PaymentStatus payment={paymentFor(r.employee.id)} net={res.net} currency={res.currency} /></TableCell>}
                     </TableRow>
                   );
                 })}
@@ -181,15 +254,95 @@ export default function PayrollPanel({ employees, currentEmployee, isDirector, o
           row={detailRow} period={period} company={data.company} adjustments={data.adjustments.filter(a => a.employeeId === detailRow.employee.id)}
           canEdit={canEditAdjustments(detailRow.employee)} onClose={() => setDetail(null)}
           onOpenContract={() => { setDetail(null); onOpenContract(detailRow.employee); }} onChanged={load}
+          isDirector={isDirector} payment={paymentFor(detailRow.employee.id)} onPaymentChanged={loadPayments}
         />
       )}
     </div>
   );
 }
 
-function PersonDialog({ row, period, company, adjustments, canEdit, onClose, onOpenContract, onChanged }: {
+function PaymentStatus({ payment, net, currency }: { payment?: PayrollPayment; net: number; currency: string }) {
+  if (!payment) return <span className="text-xs text-muted-foreground whitespace-nowrap">Unpaid / Sin pagar</span>;
+  const changed = amountChanged(payment, net, currency);
+  return (
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-success whitespace-nowrap">
+      <CheckCircle2 className="h-3.5 w-3.5" /> Paid / Pagado {payment.paidOn}
+      {changed && (
+        <span title={`Amount changed since marked paid: was ${formatMoney(payment.amount, payment.currency)}, now ${formatMoney(net, currency)} / El monto cambió después de marcarlo`}>
+          <AlertTriangle className="h-3.5 w-3.5 text-warning" aria-label="Amount changed since marked paid / El monto cambió después de marcarlo" />
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Director only: mark this person's period as paid, or undo it. */
+function PaymentSection({ row, period, payment, onChanged }: {
+  row: PayrollRow; period: Period; payment?: PayrollPayment; onChanged: () => void | Promise<void>;
+}) {
+  const res = row.result!;
+  const [paidOn, setPaidOn] = useState(getToday());
+  const [note, setNote] = useState('');
+  const [confirmUndo, setConfirmUndo] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const mark = async () => {
+    setBusy(true); setError(null);
+    try {
+      await markPayrollPaid([{ employeeId: row.employee.id, periodFrom: period.from, periodTo: period.to, currency: res.currency, amount: res.net, paidOn, note }]);
+      setNote(''); await onChanged();
+    } catch { setError('Could not save it. / No se pudo guardar.'); } finally { setBusy(false); }
+  };
+  const undo = async () => {
+    setBusy(true); setError(null);
+    try { await unmarkPayrollPaid(payment!.id); setConfirmUndo(false); await onChanged(); }
+    catch { setError('Could not undo it. / No se pudo deshacer.'); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="space-y-2 rounded-xl border border-border/60 p-3">
+      <p className="text-sm font-semibold">Payment / Pago</p>
+      {payment ? (
+        <>
+          <p className="text-sm flex items-center gap-1.5 text-success"><CheckCircle2 className="h-4 w-4" /> Paid on / Pagado el {payment.paidOn} · {formatMoney(payment.amount, payment.currency)}</p>
+          {payment.note && <p className="text-xs text-muted-foreground">{payment.note}</p>}
+          {amountChanged(payment, res.net, res.currency) && (
+            <p className="text-xs flex gap-1.5"><AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
+              Amount changed since it was marked paid: was {formatMoney(payment.amount, payment.currency)}, now {formatMoney(res.net, res.currency)}.
+              {' '}El monto cambió después de marcarlo como pagado.</p>
+          )}
+          {confirmUndo ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs">The person will get a correction notice. / La persona recibirá un aviso de corrección.</span>
+              <Button size="sm" variant="outline" className="h-8 border-destructive/30 text-destructive hover:bg-destructive/10" disabled={busy} onClick={undo}>
+                {busy && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />} Yes, mark as not paid / Sí, marcar sin pagar
+              </Button>
+              <Button size="sm" variant="ghost" className="h-8" disabled={busy} onClick={() => setConfirmUndo(false)}>Cancel / Cancelar</Button>
+            </div>
+          ) : (
+            <Button size="sm" variant="outline" className="h-8" onClick={() => setConfirmUndo(true)}>Mark as not paid / Marcar como no pagado</Button>
+          )}
+        </>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+          <div><Label className="text-xs">Paid on / Pagado el</Label><Input type="date" className="h-8" value={paidOn} onChange={e => e.target.value && setPaidOn(e.target.value)} /></div>
+          <div><Label className="text-xs">Note / Nota</Label><Input className="h-8" maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder="Optional / Opcional" /></div>
+          <Button size="sm" className="h-8 gap-1" disabled={busy} onClick={mark}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} Mark as paid / Marcar pagado
+          </Button>
+        </div>
+      )}
+      {!payment && <p className="text-xs text-muted-foreground">Records {formatMoney(res.net, res.currency)} and notifies the person. / Registra el monto y avisa a la persona.</p>}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+function PersonDialog({ row, period, company, adjustments, canEdit, onClose, onOpenContract, onChanged, isDirector, payment, onPaymentChanged }: {
   row: PayrollRow; period: Period; company: string; adjustments: PayAdjustmentRecord[]; canEdit: boolean;
   onClose: () => void; onOpenContract: () => void; onChanged: () => void | Promise<void>;
+  isDirector: boolean; payment?: PayrollPayment; onPaymentChanged: () => void | Promise<void>;
 }) {
   const res = row.result!;
   const m = (n: number) => formatMoney(n, res.currency);
@@ -297,6 +450,8 @@ function PersonDialog({ row, period, company, adjustments, canEdit, onClose, onO
             )}
             {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
+
+          {isDirector && <PaymentSection row={row} period={period} payment={payment} onChanged={onPaymentChanged} />}
 
           {blocked && <p className="text-xs text-destructive">Your browser blocked the print window. Allow pop-ups for this site and try again.</p>}
           <div className="flex flex-wrap justify-between gap-2">

@@ -67,14 +67,29 @@ export interface LeaveRequest {
   createdAt: string;
 }
 
+export type NotificationLink = 'leave-history' | 'time-corrections' | 'estimated-pay';
+
 export interface AppNotification {
   id: string;
-  type: 'leave.approved' | 'leave.rejected' | 'correction.approved' | 'correction.rejected';
+  type: 'leave.approved' | 'leave.rejected' | 'correction.approved' | 'correction.rejected' | 'payment.paid' | 'payment.unmarked';
   title: string;
   body?: string;
-  link?: 'leave-history' | 'time-corrections';
+  link?: NotificationLink;
   readAt?: string;
   createdAt: string;
+}
+
+/** A payroll period marked as paid for one person. No record means "not paid". */
+export interface PayrollPayment {
+  id: string;
+  employeeId: string;
+  periodFrom: string;
+  periodTo: string;
+  currency: string;
+  amount: number;   // net calculated when it was marked paid
+  paidOn: string;
+  note?: string;
+  markedAt: string;
 }
 
 export interface LeaveBalance {

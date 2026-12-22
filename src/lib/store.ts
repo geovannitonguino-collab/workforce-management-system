@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { AdjustmentKind, ContractDocument, DeductionLine, ContractFormValues, ContractRecord, OrgSettings, Weekday, Surcharges } from '@/types/contract';
 import type { PayAdjustmentRecord } from '@/lib/payrollRun';
-import { Employee, TimeEntry, LeaveRequest, MedicalProof, TimeCorrection, AuditEvent, BillingStatus, Department, CorrectionKind, ClockAction, AppNotification } from '@/types/workforce';
+import { Employee, TimeEntry, LeaveRequest, MedicalProof, TimeCorrection, AuditEvent, BillingStatus, Department, CorrectionKind, ClockAction, AppNotification, PayrollPayment } from '@/types/workforce';
 
 function toEmployee(r: Record<string, unknown>): Employee {
   return {
@@ -146,6 +146,33 @@ export async function markNotificationRead(id: string): Promise<void> {
 }
 export async function markAllNotificationsRead(): Promise<void> {
   const { error } = await supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null);
+  if (error) throw error;
+}
+
+// ---------------------------------------------------------------- payroll payments (director marks; each person sees their own)
+function toPayment(r: Record<string, unknown>): PayrollPayment {
+  return {
+    id: r.id as string, employeeId: r.employee_id as string, periodFrom: r.period_from as string, periodTo: r.period_to as string,
+    currency: r.currency as string, amount: Number(r.amount), paidOn: r.paid_on as string,
+    note: (r.note as string | null) ?? undefined, markedAt: r.marked_at as string,
+  };
+}
+/** Payments whose period overlaps [from, to] that the current user may see. Returns [] if the table is not available yet. */
+export async function getPayrollPayments(from: string, to: string): Promise<PayrollPayment[]> {
+  const { data, error } = await supabase.from('payroll_payments').select('*').lte('period_from', to).gte('period_to', from);
+  if (error) return [];
+  return (data ?? []).map(toPayment);
+}
+export async function markPayrollPaid(rows: { employeeId: string; periodFrom: string; periodTo: string; currency: string; amount: number; paidOn: string; note?: string }[]): Promise<void> {
+  if (rows.length === 0) return;
+  const { error } = await supabase.from('payroll_payments').insert(rows.map(r => ({
+    employee_id: r.employeeId, period_from: r.periodFrom, period_to: r.periodTo, currency: r.currency,
+    amount: Math.round(r.amount * 100) / 100, paid_on: r.paidOn, note: r.note?.trim() || null,
+  })));
+  if (error) throw error;
+}
+export async function unmarkPayrollPaid(id: string): Promise<void> {
+  const { error } = await supabase.from('payroll_payments').delete().eq('id', id);
   if (error) throw error;
 }
 
