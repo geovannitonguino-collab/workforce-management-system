@@ -35,6 +35,7 @@ Only names are listed here. Never commit real values.
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | `.env` locally, Vercel project settings in production | yes |
 | `VITE_SUPABASE_ANON_KEY` | `.env` locally, Vercel project settings in production (the public anon / publishable key, never the service role key) | yes |
+| `VITE_SENTRY_DSN` | Vercel project settings (Production) | no: without it, error reporting stays off and nothing is sent |
 
 The backup and monitoring workflows use their own GitHub secrets; see [docs/OPERATIONS.md](docs/OPERATIONS.md).
 

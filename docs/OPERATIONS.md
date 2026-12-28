@@ -94,3 +94,32 @@ Notas:
 - [ ] Ensayo de restauración hecho y anotado.
 - [ ] Ningún correo de alerta sin atender.
 - [ ] Contraseñas de prueba y usuarios `@orgb-test.com` eliminados.
+
+## 5. Lista de verificación de la copia diaria (capa B)
+
+Hazla en este orden. Los valores nunca se escriben en el repositorio, solo en *GitHub → Settings → Secrets and variables → Actions → Repository secrets*.
+
+1. [ ] `BACKUP_AGE_PUBLIC_KEY`: la línea `age1...` de tu clave pública (paso 1 de la sección 1).
+2. [ ] `BACKUP_S3_BUCKET`: solo el nombre del bucket, sin `s3://` ni barras.
+3. [ ] `BACKUP_S3_ENDPOINT`: la URL del servicio, por ejemplo `https://<cuenta>.r2.cloudflarestorage.com`, sin el nombre del bucket al final.
+4. [ ] `BACKUP_S3_ACCESS_KEY_ID` y `BACKUP_S3_SECRET_ACCESS_KEY`: la llave con permiso de escritura a ese bucket.
+5. [ ] `BACKUP_DB_URL`: la cadena *Session pooler* con usuario `postgres` y la contraseña de la base.
+6. [ ] `BACKUP_SUPABASE_SERVICE_ROLE_KEY`: la clave `service_role` (opcional; sin ella no se copian las constancias médicas).
+7. [ ] *Actions → backup → Run workflow*. Debe terminar en verde **sin** la advertencia amarilla "Backups are NOT configured".
+8. [ ] Abre el registro del paso *Encrypt and upload*: debe decir `Uploaded 2 encrypted file(s)` (o 3 si ya tienes constancias y cargaste el secreto del paso 6).
+9. [ ] En el bucket, dentro de `trackly/<fecha-hora>/`, deben aparecer:
+   - `public.dump.age` (estructura y datos; varios cientos de KB o más)
+   - `auth.dump.age` (usuarios de login)
+   - `medical-proofs.tar.age` (solo con el secreto del paso 6 y si hay constancias)
+10. [ ] Al día siguiente, comprueba que apareció otra carpeta con la fecha nueva (la copia corre sola a las 06:17 UTC).
+11. [ ] Haz el primer ensayo de restauración (sección "Restaurar") y anótalo abajo.
+
+> Los contratos firmados (bucket `contract-files`) **no** están incluidos todavía en esta copia.
+
+## 6. Registro de ensayos de restauración
+
+Anota cada ensayo. La duración total es tu tiempo real de recuperación.
+
+| Fecha | Quién | Copia usada (`trackly/<fecha>`) | Duración total | ¿Coincidieron los conteos? | Notas |
+|---|---|---|---|---|---|
+|  |  |  |  |  |  |
