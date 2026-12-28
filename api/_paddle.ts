@@ -26,7 +26,7 @@ export function readPaddleConfig(): PaddleConfig | null {
     priceBase: process.env.PADDLE_PRICE_BASE_USD ?? '',
     priceSeat: process.env.PADDLE_PRICE_SEAT_USD ?? '',
     clientToken: process.env.PADDLE_CLIENT_TOKEN ?? '',
-    appUrl: process.env.APP_URL ?? 'https://app.geovannix.com',
+    appUrl: process.env.APP_URL ?? 'https://trackly.geovannix.com',
   };
   return Object.values(c).every(Boolean) ? { ...c, environment } : null;
 }

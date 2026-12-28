@@ -24,7 +24,7 @@ export function readConfig(): StripeConfig | null {
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? '',
     priceBase: process.env.STRIPE_PRICE_BASE_USD ?? '',
     priceSeat: process.env.STRIPE_PRICE_SEAT_USD ?? '',
-    appUrl: process.env.APP_URL ?? 'https://app.geovannix.com',
+    appUrl: process.env.APP_URL ?? 'https://trackly.geovannix.com',
   };
   return Object.values(c).every(Boolean) ? c : null;
 }

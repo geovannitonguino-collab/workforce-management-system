@@ -41,7 +41,7 @@ export async function POST(request: Request): Promise<Response> {
 
   // 2. with the service role, only to send the invitation email
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const appUrl = process.env.APP_URL ?? 'https://app.geovannix.com';
+  const appUrl = process.env.APP_URL ?? 'https://trackly.geovannix.com';
   const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: appUrl });
   if (inviteError) {
     return /registered|exists/i.test(inviteError.message) ? json(409, { error: 'already_has_login' }) : json(502, { error: 'invite_failed' });

@@ -12,7 +12,7 @@ import { POST } from '../../api/provider-invite';
 
 const ORG = '11111111-2222-4333-8444-555555555555';
 const req = (body: unknown, auth = 'Bearer user-token') =>
-  new Request('https://app.geovannix.com/api/provider-invite', {
+  new Request('https://trackly.geovannix.com/api/provider-invite', {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: auth } : {}) }, body: JSON.stringify(body),
   });
 
@@ -66,7 +66,7 @@ describe('provider invitation endpoint', () => {
     const r = await POST(req({ orgId: ORG }));
     expect(r.status).toBe(200);
     expect(rpc).toHaveBeenCalledWith('provider_invite_target', { p_org: ORG });
-    expect(inviteUserByEmail).toHaveBeenCalledWith('boss@client.com', { redirectTo: 'https://app.geovannix.com' });
+    expect(inviteUserByEmail).toHaveBeenCalledWith('boss@client.com', { redirectTo: 'https://trackly.geovannix.com' });
     expect(await r.text()).not.toContain('boss@client.com');
   });
 });

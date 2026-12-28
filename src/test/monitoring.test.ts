@@ -14,7 +14,7 @@ describe('error reports carry no personal or pay data', () => {
   it('drops the user, request data, breadcrumbs and extra context', () => {
     const event = {
       user: { email: 'ana@acme.com', id: 'u1' },
-      request: { url: 'https://app.geovannix.com/?token=abc', data: { amount: 4500 } },
+      request: { url: 'https://trackly.geovannix.com/?token=abc', data: { amount: 4500 } },
       extra: { form: { name: 'Ana' } },
       breadcrumbs: [{ message: 'clicked "Pay Ana 4500"' }],
       exception: { values: [{ type: 'Error', value: 'insert failed for ana@acme.com amount 4500' }] },

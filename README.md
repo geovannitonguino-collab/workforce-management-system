@@ -1,6 +1,6 @@
 # Trackly
 
-Trackly is a web app for small and mid-size teams to track time, leave and estimated pay in one place. It is built and sold by [Geovannix](https://geovannix.com) and runs in production at `app.geovannix.com`.
+Trackly is a web app for small and mid-size teams to track time, leave and estimated pay in one place. It is built and sold by [Geovannix](https://geovannix.com) and runs in production at `trackly.geovannix.com`.
 
 What it does:
 

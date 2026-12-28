@@ -25,7 +25,7 @@ const sign = (body: string, ts = Math.floor(Date.now() / 1000), secret = SECRET)
   `ts=${ts};h1=${createHmac('sha256', secret).update(`${ts}:${body}`).digest('hex')}`;
 const hook = (event: object, header?: string) => {
   const body = JSON.stringify(event);
-  return new Request('https://app.geovannix.com/api/paddle-webhook', { method: 'POST', headers: { 'paddle-signature': header ?? sign(body) }, body });
+  return new Request('https://trackly.geovannix.com/api/paddle-webhook', { method: 'POST', headers: { 'paddle-signature': header ?? sign(body) }, body });
 };
 const subEvent = (over: Record<string, unknown> = {}) => ({
   event_id: 'evt_1', event_type: 'subscription.updated',
@@ -100,7 +100,7 @@ describe('Paddle server functions', () => {
     rpc.mockResolvedValue({ data: [{ org_id: ORG, employee_count: 6, provider: null, provider_customer_id: null, status: 'trialing' }], error: null });
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: { id: 'txn_1' } }), { status: 201 }));
     const r = await checkout(new Request('https://x/api', { method: 'POST', headers: { Authorization: 'Bearer t' } }));
-    expect(await r.json()).toEqual({ transactionId: 'txn_1', email: 'boss@client.com', successUrl: 'https://app.geovannix.com/?billing=success' });
+    expect(await r.json()).toEqual({ transactionId: 'txn_1', email: 'boss@client.com', successUrl: 'https://trackly.geovannix.com/?billing=success' });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://sandbox-api.paddle.com/transactions');
     expect(init.headers.Authorization).toBe('Bearer pdl_sdbx_apikey_x');

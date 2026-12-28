@@ -39,7 +39,7 @@ const env = {
 const signed = (event: object, secret = SECRET) => {
   const payload = JSON.stringify(event);
   const header = new Stripe('sk_test_x').webhooks.generateTestHeaderString({ payload, secret });
-  return new Request('https://app.geovannix.com/api/stripe-webhook', { method: 'POST', headers: { 'stripe-signature': header }, body: payload });
+  return new Request('https://trackly.geovannix.com/api/stripe-webhook', { method: 'POST', headers: { 'stripe-signature': header }, body: payload });
 };
 const sub = (over: Record<string, unknown> = {}) => ({
   id: 'sub_1', object: 'subscription', customer: 'cus_1', status: 'active', canceled_at: null, metadata: { org_id: ORG },
