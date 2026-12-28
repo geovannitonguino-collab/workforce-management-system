@@ -66,7 +66,7 @@ export default function TimeClock({ employeeId, dailyGoalHours = 8, onUpdate }: 
     } finally { setLoading(false); }
   };
 
-  const lastEntry = status.todayEntries.at(-1) ?? null;
+  const lastEntry = status.todayEntries[status.todayEntries.length - 1] ?? null;
   const elapsed = lastEntry && status.isClockedIn
     ? Math.max(0, Math.floor((now.getTime() - new Date(lastEntry.timestamp).getTime()) / 1000)) : 0;
   const h = Math.floor(elapsed / 3600), m = Math.floor((elapsed % 3600) / 60), s = elapsed % 60;
