@@ -40,7 +40,12 @@ export async function paddle<T = Record<string, unknown>>(c: PaddleConfig, metho
     headers: { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!r.ok) throw new Error(`paddle ${method} ${path} -> ${r.status}`);
+  if (!r.ok) {
+    // Paddle's error code and message only (never the request, keys or customer data), to diagnose setup problems
+    const e = ((await r.json().catch(() => null)) as { error?: { code?: string; detail?: string } } | null)?.error;
+    console.error(`paddle ${method} ${path.split('/')[1]} -> ${r.status} ${e?.code ?? ''}: ${(e?.detail ?? '').slice(0, 300)}`);
+    throw new Error(`paddle ${method} ${path} -> ${r.status}`);
+  }
   return ((await r.json()) as { data: T }).data;
 }
 
