@@ -33,8 +33,10 @@ export async function POST(request: Request): Promise<Response> {
   });
   const { data: email, error: targetError } = await asCaller.rpc('provider_invite_target', { p_org: orgId });
   if (targetError || typeof email !== 'string') {
+    // only the database's own "nobody to invite" answer is a 409; anything else (not a provider,
+    // no 2FA, an invalid or expired token) is treated as not allowed
     const msg = targetError?.message ?? '';
-    return msg.includes('not allowed') ? json(403, { error: 'not_allowed' }) : json(409, { error: 'no_director_to_invite' });
+    return msg.includes('no director waiting for an invitation') ? json(409, { error: 'no_director_to_invite' }) : json(403, { error: 'not_allowed' });
   }
 
   // 2. with the service role, only to send the invitation email

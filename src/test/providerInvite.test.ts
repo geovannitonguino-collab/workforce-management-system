@@ -46,6 +46,14 @@ describe('provider invitation endpoint', () => {
     expect(inviteUserByEmail).not.toHaveBeenCalled();
   });
 
+  it('treats an invalid or expired token as not allowed, not as "nobody to invite"', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'JWSError JWSInvalidSignature' } });
+    const r = await POST(req({ orgId: ORG }, 'Bearer not-a-real-token'));
+    expect(r.status).toBe(403);
+    expect(await r.json()).toEqual({ error: 'not_allowed' });
+    expect(inviteUserByEmail).not.toHaveBeenCalled();
+  });
+
   it('answers 409 when the company has no director waiting for an invitation', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'this company has no director waiting for an invitation' } });
     expect((await POST(req({ orgId: ORG }))).status).toBe(409);
