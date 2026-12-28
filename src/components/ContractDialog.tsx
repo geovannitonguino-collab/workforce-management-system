@@ -243,7 +243,7 @@ export default function ContractDialog({ employee, canEdit, onClose, onSaved }: 
         setSelected(current.id);
         setForm(toForm(current));
         setAdvanced(current.overtimeEligible || Object.values(current.surcharges).some(v => v > 0));
-        setDedOpen(current.deductionLines.length > 0);
+        setDedOpen((current.deductionLines?.length ?? 0) > 0);
         setFormKey(k => k + 1);
       } else {
         startNew(undefined, cur);

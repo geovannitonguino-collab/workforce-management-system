@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { toCsv } from '@/lib/csv';
 import { Employee, LeaveRequest, MedicalProof } from '@/types/workforce';
 import { getLeaveRequests, getMedicalProofs, getMedicalProofUrl } from '@/lib/store';
 import { formatDate } from '@/lib/calculations';
@@ -26,10 +27,10 @@ function exportCSV(requests: LeaveRequest[], name: string) {
   const rows = [
     ['Category','Status','Start','End','Hours','Days','Unpaid','Reason','Submitted'],
     ...requests.map(r => [catLabels[r.category], r.status, formatDate(r.startDate), formatDate(r.endDate),
-      r.hours, (r.hours/8).toFixed(1), r.unpaidHours, `"${(r.reason||'').replace(/"/g,'""')}"`, formatDate(r.createdAt)])
-  ].map(r => r.join(',')).join('\n');
+      r.hours, (r.hours/8).toFixed(1), r.unpaidHours, r.reason || '', formatDate(r.createdAt)])
+  ];
   const a = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(new Blob([rows], { type: 'text/csv' })),
+    href: URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv' })),
     download: `leave-${name.replace(/\s+/g,'-').toLowerCase()}.csv`,
   });
   a.click();

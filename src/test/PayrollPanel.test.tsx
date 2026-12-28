@@ -34,6 +34,9 @@ vi.mock('@/lib/store', () => ({
   getOrganizationName: vi.fn(async () => 'Acme SAS'),
   addPayAdjustment: (...a: Parameters<typeof addPayAdjustment>) => addPayAdjustment(...a),
   deletePayAdjustment: (...a: Parameters<typeof deletePayAdjustment>) => deletePayAdjustment(...a),
+  getPayrollPayments: vi.fn(async () => []),
+  markPayrollPaid: vi.fn(async () => undefined),
+  unmarkPayrollPaid: vi.fn(async () => undefined),
 }));
 
 import PayrollPanel from '@/components/PayrollPanel';

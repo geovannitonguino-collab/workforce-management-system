@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { buildPayslipHtml, printHtml } from '@/lib/printDocs';
 import { getToday } from '@/lib/calculations';
+import { toCsv } from '@/lib/csv';
 import { runPayroll, formatMoney, PayAdjustmentRecord, PayrollRow } from '@/lib/payrollRun';
 import { PERIOD_KIND_LABEL, PeriodKind, periodFor, periodLabel, shiftPeriod } from '@/lib/periods';
 import { Button } from '@/components/ui/button';
@@ -93,7 +94,7 @@ export default function PayrollPanel({ employees, currentEmployee, isDirector, o
         r.result.pay.unpaidDeduction, r.result.pay.commissions, r.result.pay.reimbursements, r.result.pay.deductions, r.result.gross,
         r.result.withheld, r.result.net, r.result.employerContributions, r.result.employerCost, r.result.warnings.join(' | ')]
       : [r.employee.name, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'No contract']);
-    const csv = [head, ...lines].map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = toCsv([head, ...lines]);
     const a = Object.assign(document.createElement('a'), {
       href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: `payroll-${period.from}_${period.to}.csv`,
     });

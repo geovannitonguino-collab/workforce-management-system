@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { MedicalProof } from '@/types/workforce';
 import { getMedicalProofs, addMedicalProof, replaceMedicalProof, deleteMedicalProof, getMedicalProofUrl } from '@/lib/store';
 import { Button } from '@/components/ui/button';
@@ -17,13 +17,13 @@ export default function MedicalProofManager({ leaveRequestId, onUpdate }: Props)
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     const updated = await getMedicalProofs(leaveRequestId);
     setProofs(updated);
     onUpdate?.();
-  };
+  }, [leaveRequestId, onUpdate]);
 
-  useEffect(() => { refresh(); }, [leaveRequestId, onUpdate]);
+  useEffect(() => { refresh(); }, [refresh]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
