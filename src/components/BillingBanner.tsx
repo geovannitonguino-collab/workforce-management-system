@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BillingStatus } from '@/types/workforce';
 import { getBillingStatus } from '@/lib/store';
-import { billingProvider, cardPaymentsEnabled, openBillingPortal, startCardCheckout } from '@/lib/billing';
+import { BillingConfig, billingConfig, billingProvider, openBillingPortal, startCardCheckout } from '@/lib/billing';
 import { formatDate } from '@/lib/calculations';
 import PlansDialog from '@/components/PlansDialog';
 import { Button } from '@/components/ui/button';
@@ -17,20 +17,21 @@ const CARD_ERRORS: Record<string, string> = {
   already_subscribed: 'Your company already pays by card: use "Manage billing". / Ya paga con tarjeta: use "Administrar pago".',
   no_card_subscription: 'There is no card subscription yet. / Aún no hay una suscripción con tarjeta.',
   not_allowed: 'Only a director can manage payments. / Solo un director puede gestionar los pagos.',
+  checkout_failed: 'Could not open the payment page. Try again. / No se pudo abrir la página de pago.',
 };
 
 /** Admin-only plan/usage strip, with card payment through Stripe when it is configured. */
 export default function BillingBanner() {
   const [b, setB] = useState<BillingStatus | null>(null);
   const [plansOpen, setPlansOpen] = useState(false);
-  const [cards, setCards] = useState(false);
+  const [cfg, setCfg] = useState<BillingConfig>({ provider: null });
   const [provider, setProvider] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
     getBillingStatus().then(setB);
-    cardPaymentsEnabled().then(on => { setCards(on); if (on) billingProvider().then(setProvider); });
+    billingConfig().then(c => { setCfg(c); if (c.provider) billingProvider().then(setProvider); });
     // back from Stripe: the plan changes once Stripe confirms, usually within seconds
     const params = new URLSearchParams(window.location.search);
     const back = params.get('billing');
@@ -44,11 +45,10 @@ export default function BillingBanner() {
   }, []);
   if (!b) return null;
 
-  const go = async (fn: () => Promise<{ url?: string; error?: string }>) => {
+  const go = async (fn: (c: BillingConfig) => Promise<string | null>) => {
     setBusy(true); setNote(null);
-    const r = await fn();
-    if (r.url) { window.location.assign(r.url); return; }
-    setNote(CARD_ERRORS[r.error ?? ''] ?? 'Something went wrong. Try again. / Algo falló, inténtelo de nuevo.');
+    const err = await fn(cfg);
+    if (err) setNote(CARD_ERRORS[err] ?? 'Something went wrong. Try again. / Algo falló, inténtelo de nuevo.');
     setBusy(false);
   };
 
@@ -64,7 +64,7 @@ export default function BillingBanner() {
   else message = b.currentPeriodEnd ? `Subscription active until ${formatDate(b.currentPeriodEnd)}.` : 'Subscription active.';
   if (!warn && b.maxEmployees && b.employeeCount >= b.maxEmployees) message += ' Employee limit reached.';
 
-  const paysByCard = provider === 'stripe';
+  const paysByCard = provider !== null && provider === cfg.provider;
 
   return (
     <div className={`stat-card space-y-2 ${warn ? 'border-secondary/50 bg-accent/50' : ''}`}>
@@ -74,7 +74,7 @@ export default function BillingBanner() {
           <p className="text-sm font-semibold">{b.planName} · {usage}</p>
           <p className="text-xs text-muted-foreground">{message}</p>
         </div>
-        {cards && b.effective !== 'suspended' && (
+        {cfg.provider && b.effective !== 'suspended' && (
           paysByCard ? (
             <Button size="sm" variant="outline" className="h-8 gap-1" disabled={busy} onClick={() => go(openBillingPortal)}>
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Manage billing / Administrar pago
