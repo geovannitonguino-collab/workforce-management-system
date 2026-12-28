@@ -80,10 +80,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/storage-tool && cd /tmp/storage-tool && npm init -y >/dev/null && npm i @supabase/supabase-js@2 >/dev/null
+          # ES modules ignore NODE_PATH: run the script from the folder that holds its node_modules
+          cp "$GITHUB_WORKSPACE/scripts/backup-storage.mjs" /tmp/storage-tool/backup-storage.mjs
           cd "$GITHUB_WORKSPACE"
           for bucket in medical-proofs contract-files; do
             mkdir -p "out/$bucket"
-            NODE_PATH=/tmp/storage-tool/node_modules node scripts/backup-storage.mjs "out/$bucket" "$bucket"
+            (cd /tmp/storage-tool && node backup-storage.mjs "$GITHUB_WORKSPACE/out/$bucket" "$bucket")
             tar -C out -cf "out/$bucket.tar" "$bucket" && rm -rf "out/$bucket"
           done
 
