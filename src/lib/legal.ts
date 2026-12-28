@@ -2,6 +2,20 @@
 export const TERMS_VERSION = '2026-10-28';
 export const CONTACT_EMAIL = 'contacto@geovannix.com';
 
+/**
+ * PENDIENTE (lo define Geovannix, no el código): mientras un valor sea null, el texto muestra el marcador
+ * [COMPLETAR ...] tal cual. Al completar cualquiera de estos valores, sube TERMS_VERSION para que todos acepten de nuevo.
+ */
+export const LEGAL_CONFIG: {
+  /** País y jurisdicción de la entidad que presta el servicio, en cada idioma. */
+  governingLaw: { es: string | null; en: string | null };
+  /** Región donde se alojan los datos (Supabase y Vercel), en cada idioma. */
+  hostingRegion: { es: string | null; en: string | null };
+} = {
+  governingLaw: { es: null, en: null },
+  hostingRegion: { es: null, en: null },
+};
+
 export type Lang = 'es' | 'en';
 export interface LegalSection { title: string; body: string[] }
 export interface LegalDoc { title: string; updated: string; intro: string; sections: LegalSection[] }
@@ -49,7 +63,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'Podemos actualizar estos Términos. Cuando el cambio sea relevante, tendrás que aceptar la nueva versión para seguir usando el servicio.',
       ] },
       { title: '11. Ley aplicable', body: [
-        'Estos Términos se rigen por las leyes del país donde esté constituida la entidad que presta el servicio: [COMPLETAR: país y jurisdicción]. Los derechos irrenunciables que tengas como consumidor o titular de datos según la ley de tu país no se ven afectados.',
+        `Estos Términos se rigen por las leyes del país donde esté constituida la entidad que presta el servicio: ${LEGAL_CONFIG.governingLaw.es ?? '[COMPLETAR: país y jurisdicción]'}. Los derechos irrenunciables que tengas como consumidor o titular de datos según la ley de tu país no se ven afectados.`,
       ] },
       { title: '12. Contacto', body: ['Escríbenos a ' + CONTACT_EMAIL + '.'] },
     ],
@@ -96,7 +110,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'We may update these Terms. When a change is material, you will need to accept the new version to keep using the service.',
       ] },
       { title: '11. Governing law', body: [
-        'These Terms are governed by the laws of the country where the providing entity is incorporated: [COMPLETE: country and jurisdiction]. Non-waivable rights you hold as a consumer or data subject under your country\'s law are unaffected.',
+        `These Terms are governed by the laws of the country where the providing entity is incorporated: ${LEGAL_CONFIG.governingLaw.en ?? '[COMPLETE: country and jurisdiction]'}. Non-waivable rights you hold as a consumer or data subject under your country's law are unaffected.`,
       ] },
       { title: '12. Contact', body: ['Write to us at ' + CONTACT_EMAIL + '.'] },
     ],
@@ -125,7 +139,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         'No vendemos datos personales ni los usamos para publicidad ni para perfilar a las personas.',
       ] },
       { title: '4. Con quién los compartimos', body: [
-        'Usamos proveedores de infraestructura que tratan datos por nuestra cuenta: Supabase (base de datos, autenticación y almacenamiento de archivos) y Vercel (alojamiento de la aplicación). Región de alojamiento: [COMPLETAR: región de Supabase/Vercel].',
+        `Usamos proveedores de infraestructura que tratan datos por nuestra cuenta: Supabase (base de datos, autenticación y almacenamiento de archivos) y Vercel (alojamiento de la aplicación). Región de alojamiento: ${LEGAL_CONFIG.hostingRegion.es ?? '[COMPLETAR: región de Supabase/Vercel]'}.`,
         'Los datos de una organización no son visibles para otras. Podemos divulgar datos si una autoridad competente lo exige conforme a la ley.',
       ] },
       { title: '5. Transferencias internacionales', body: [
@@ -168,7 +182,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         'We do not sell personal data nor use it for advertising or profiling people.',
       ] },
       { title: '4. Who we share it with', body: [
-        'We use infrastructure providers that process data on our behalf: Supabase (database, authentication and file storage) and Vercel (application hosting). Hosting region: [COMPLETE: Supabase/Vercel region].',
+        `We use infrastructure providers that process data on our behalf: Supabase (database, authentication and file storage) and Vercel (application hosting). Hosting region: ${LEGAL_CONFIG.hostingRegion.en ?? '[COMPLETE: Supabase/Vercel region]'}.`,
         'One organization\'s data is not visible to others. We may disclose data if a competent authority requires it by law.',
       ] },
       { title: '5. International transfers', body: [
