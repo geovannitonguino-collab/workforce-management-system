@@ -13,11 +13,17 @@ export async function POST(request: Request): Promise<Response> {
   const c = readPaddleConfig();
   if (!c) return json(503, { error: 'payments_not_configured' });
   const body = await request.text();
-  if (!verifyPaddleSignature(body, request.headers.get('paddle-signature'), c.webhookSecret)) return json(400, { error: 'invalid_signature' });
+  if (!verifyPaddleSignature(body, request.headers.get('paddle-signature'), c.webhookSecret)) {
+    console.warn(`paddle webhook rejected: invalid signature (header ${request.headers.get('paddle-signature') ? 'present' : 'missing'})`);
+    return json(400, { error: 'invalid_signature' });
+  }
 
   let event: { event_id?: string; event_type?: string; data?: PaddleSubscription };
   try { event = JSON.parse(body); } catch { return json(400, { error: 'bad_payload' }); }
-  if (!event.event_type || !HANDLED.has(event.event_type) || !event.data || !event.event_id) return json(200, { received: true, ignored: true });
+  if (!event.event_type || !HANDLED.has(event.event_type) || !event.data || !event.event_id) {
+    console.info(`paddle webhook ignored: ${event.event_type ?? 'no type'}`);
+    return json(200, { received: true, ignored: true });
+  }
 
   const sub = event.data;
   const db = serviceClient(c);
@@ -27,14 +33,19 @@ export async function POST(request: Request): Promise<Response> {
       const { data } = await db.rpc('billing_org_lookup', { p_provider: 'paddle', p_customer: sub.customer_id, p_subscription: sub.id });
       org = Array.isArray(data) && data[0] ? (data[0] as { org_id: string }).org_id : null;
     }
-    if (!org) return json(200, { received: true, ignored: true });
+    if (!org) {
+      console.warn(`paddle webhook ${event.event_type}: no company found for this subscription`);
+      return json(200, { received: true, ignored: true });
+    }
     const { error } = await db.rpc('billing_apply_event', {
       p_provider: 'paddle', p_event_id: event.event_id, p_event_type: event.event_type, p_org: org,
       p_customer: sub.customer_id, p_subscription: sub.id, p_status: sub.status,
       p_period_end: periodEnd(sub), p_canceled_at: sub.canceled_at ?? null,
     });
-    if (error) throw new Error('apply failed');
-  } catch {
+    if (error) throw new Error(`apply failed: ${error.message}`);
+    console.info(`paddle webhook ${event.event_type} applied (status ${sub.status})`);
+  } catch (e) {
+    console.error(`paddle webhook ${event.event_type} failed: ${e instanceof Error ? e.message.slice(0, 200) : 'unknown'}`);
     return json(500, { error: 'processing_failed' });
   }
   return json(200, { received: true });
