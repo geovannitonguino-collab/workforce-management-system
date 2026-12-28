@@ -75,14 +75,17 @@ jobs:
           pg_restore --list out/auth.dump   | grep -q 'TABLE DATA auth users'
           test "$(stat -c%s out/public.dump)" -gt 10000
 
-      - name: Back up medical proof files
+      - name: Back up private files (medical proofs and signed contracts)
         if: steps.cfg.outputs.ready == 'true' && env.SUPABASE_SERVICE_ROLE_KEY != ''
         run: |
           set -euo pipefail
           mkdir -p /tmp/storage-tool && cd /tmp/storage-tool && npm init -y >/dev/null && npm i @supabase/supabase-js@2 >/dev/null
           cd "$GITHUB_WORKSPACE"
-          NODE_PATH=/tmp/storage-tool/node_modules node scripts/backup-storage.mjs out/medical-proofs
-          tar -C out -cf out/medical-proofs.tar medical-proofs && rm -rf out/medical-proofs
+          for bucket in medical-proofs contract-files; do
+            mkdir -p "out/$bucket"
+            NODE_PATH=/tmp/storage-tool/node_modules node scripts/backup-storage.mjs "out/$bucket" "$bucket"
+            tar -C out -cf "out/$bucket.tar" "$bucket" && rm -rf "out/$bucket"
+          done
 
       - name: Encrypt and upload
         if: steps.cfg.outputs.ready == 'true'

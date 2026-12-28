@@ -8,7 +8,7 @@
 | Capa | Qué cubre | Cuánto se pierde como máximo | Estado |
 |---|---|---|---|
 | **A. Copias automáticas de Supabase** | Base de datos completa | 24 h (plan Pro) | Depende de tu plan: ver abajo |
-| **B. Volcado cifrado diario fuera de Supabase** (`backup.yml`) | Tablas, usuarios de login y constancias médicas | 24 h | Listo en el código; requiere configurar 6 secretos |
+| **B. Volcado cifrado diario fuera de Supabase** (`backup.yml`) | Tablas, usuarios de login, constancias médicas y contratos firmados | 24 h | Listo en el código; requiere configurar 6 secretos |
 | **C. Copia manual antes de cambios grandes** | Lo que tú elijas | 0 | Receta abajo |
 
 **Capa A.** En *Supabase → Project Settings → Add-ons / Database → Backups* confirma qué plan tienes.
@@ -31,12 +31,12 @@ Cifra con una clave pública (`age`): GitHub solo conoce la parte pública y no 
    Pon una regla de vida útil que borre objetos a los 30 días. Crea una llave de acceso **solo con permiso de escritura** a ese bucket.
 3. **Conexión a la base.** En *Supabase → Connect → Session pooler* copia la cadena de conexión (usuario `postgres`) → secreto `BACKUP_DB_URL`.
    Debe ser `postgres` (salta RLS); una cuenta restringida produciría una copia incompleta sin avisar.
-4. **Constancias médicas (opcional pero recomendado).** *Supabase → Project Settings → API → service_role* → secreto
+4. **Constancias médicas y contratos firmados (opcional pero recomendado).** *Supabase → Project Settings → API → service_role* → secreto
    `BACKUP_SUPABASE_SERVICE_ROLE_KEY`. Esta clave es muy poderosa: solo en secretos de GitHub, nunca en el código.
 5. **Secretos a crear:** `BACKUP_DB_URL`, `BACKUP_AGE_PUBLIC_KEY`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`,
    `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_SUPABASE_SERVICE_ROLE_KEY`.
-6. *Actions → backup → Run workflow*. Debe terminar en verde y dejar `public.dump.age`, `auth.dump.age` y, si hay archivos,
-   `medical-proofs.tar.age` en `trackly/<fecha>/`.
+6. *Actions → backup → Run workflow*. Debe terminar en verde y dejar `public.dump.age`, `auth.dump.age` y, con el secreto del paso 4,
+   `medical-proofs.tar.age` y `contract-files.tar.age` en `trackly/<fecha>/`.
 
 Si falta algún secreto, el flujo no falla: avisa con una advertencia amarilla ("Backups are NOT configured").
 **Una advertencia no es una copia: revisa que aparezcan archivos nuevos en el bucket cada semana.**
@@ -59,7 +59,7 @@ Una copia que nunca se ha restaurado no es una copia. Haz este ensayo **una vez 
 4. Comprueba: puedes entrar con un usuario, ves los empleados y fichajes, y `select count(*)` coincide con producción.
 5. Anota la fecha y cuánto tardó. Esa duración es tu tiempo real de recuperación.
 
-Constancias médicas: descifra `medical-proofs.tar.age`, descomprime y sube cada archivo al bucket `medical-proofs` conservando la ruta `<employee_id>/<archivo>.pdf`.
+Archivos privados: descifra `medical-proofs.tar.age` y `contract-files.tar.age`, descomprime y sube cada archivo a su bucket (`medical-proofs` o `contract-files`) conservando la ruta `<employee_id>/<archivo>.pdf`.
 
 ### Copia manual antes de un cambio grande (capa C)
 Antes de ejecutar una migración que borre o transforme datos: *Actions → backup → Run workflow* y espera a que termine en verde.
@@ -104,17 +104,15 @@ Hazla en este orden. Los valores nunca se escriben en el repositorio, solo en *G
 3. [ ] `BACKUP_S3_ENDPOINT`: la URL del servicio, por ejemplo `https://<cuenta>.r2.cloudflarestorage.com`, sin el nombre del bucket al final.
 4. [ ] `BACKUP_S3_ACCESS_KEY_ID` y `BACKUP_S3_SECRET_ACCESS_KEY`: la llave con permiso de escritura a ese bucket.
 5. [ ] `BACKUP_DB_URL`: la cadena *Session pooler* con usuario `postgres` y la contraseña de la base.
-6. [ ] `BACKUP_SUPABASE_SERVICE_ROLE_KEY`: la clave `service_role` (opcional; sin ella no se copian las constancias médicas).
+6. [ ] `BACKUP_SUPABASE_SERVICE_ROLE_KEY`: la clave `service_role` (opcional; sin ella no se copian las constancias médicas ni los contratos firmados).
 7. [ ] *Actions → backup → Run workflow*. Debe terminar en verde **sin** la advertencia amarilla "Backups are NOT configured".
-8. [ ] Abre el registro del paso *Encrypt and upload*: debe decir `Uploaded 2 encrypted file(s)` (o 3 si ya tienes constancias y cargaste el secreto del paso 6).
+8. [ ] Abre el registro del paso *Encrypt and upload*: debe decir `Uploaded 2 encrypted file(s)`, o `4` si cargaste el secreto del paso 6.
 9. [ ] En el bucket, dentro de `trackly/<fecha-hora>/`, deben aparecer:
    - `public.dump.age` (estructura y datos; varios cientos de KB o más)
    - `auth.dump.age` (usuarios de login)
-   - `medical-proofs.tar.age` (solo con el secreto del paso 6 y si hay constancias)
+   - `medical-proofs.tar.age` y `contract-files.tar.age` (solo con el secreto del paso 6)
 10. [ ] Al día siguiente, comprueba que apareció otra carpeta con la fecha nueva (la copia corre sola a las 06:17 UTC).
 11. [ ] Haz el primer ensayo de restauración (sección "Restaurar") y anótalo abajo.
-
-> Los contratos firmados (bucket `contract-files`) **no** están incluidos todavía en esta copia.
 
 ## 6. Registro de ensayos de restauración
 

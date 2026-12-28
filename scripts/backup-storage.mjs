@@ -1,5 +1,5 @@
-// Downloads every object of the private `medical-proofs` bucket into a directory.
-// Usage: SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/backup-storage.mjs <outDir>
+// Downloads every object of a private bucket (default `medical-proofs`) into a directory.
+// Usage: SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/backup-storage.mjs <outDir> [bucket]
 // The service-role key is read from the environment only and is never printed.
 import { createClient } from '@supabase/supabase-js';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -11,7 +11,7 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !outDir) {
   console.error('Missing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY or output directory');
   process.exit(2);
 }
-const BUCKET = 'medical-proofs';
+const BUCKET = process.argv[3] || 'medical-proofs';
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
 async function listAll(prefix = '') {
@@ -41,4 +41,4 @@ for (const f of files) {
   await writeFile(dest, buf);
   bytes += buf.length;
 }
-console.log(`Backed up ${files.length} file(s), ${bytes} bytes`);
+console.log(`Backed up ${files.length} file(s) from ${BUCKET}, ${bytes} bytes`);
