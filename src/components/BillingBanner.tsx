@@ -1,21 +1,56 @@
 import React, { useEffect, useState } from 'react';
 import { BillingStatus } from '@/types/workforce';
 import { getBillingStatus } from '@/lib/store';
+import { billingProvider, cardPaymentsEnabled, openBillingPortal, startCardCheckout } from '@/lib/billing';
 import { formatDate } from '@/lib/calculations';
 import PlansDialog from '@/components/PlansDialog';
-import { CreditCard } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { CreditCard, Loader2 } from 'lucide-react';
 
 function daysLeft(iso?: string): number {
   if (!iso) return 0;
   return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
 }
 
-/** Admin-only plan/usage strip. Payments are not wired yet, so it only informs. */
+const CARD_ERRORS: Record<string, string> = {
+  payments_not_configured: 'Card payments are not available yet. / El pago con tarjeta aún no está disponible.',
+  already_subscribed: 'Your company already pays by card: use "Manage billing". / Ya paga con tarjeta: use "Administrar pago".',
+  no_card_subscription: 'There is no card subscription yet. / Aún no hay una suscripción con tarjeta.',
+  not_allowed: 'Only a director can manage payments. / Solo un director puede gestionar los pagos.',
+};
+
+/** Admin-only plan/usage strip, with card payment through Stripe when it is configured. */
 export default function BillingBanner() {
   const [b, setB] = useState<BillingStatus | null>(null);
   const [plansOpen, setPlansOpen] = useState(false);
-  useEffect(() => { getBillingStatus().then(setB); }, []);
+  const [cards, setCards] = useState(false);
+  const [provider, setProvider] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    getBillingStatus().then(setB);
+    cardPaymentsEnabled().then(on => { setCards(on); if (on) billingProvider().then(setProvider); });
+    // back from Stripe: the plan changes once Stripe confirms, usually within seconds
+    const params = new URLSearchParams(window.location.search);
+    const back = params.get('billing');
+    if (back) {
+      setNote(back === 'success'
+        ? 'Payment received. Your plan updates as soon as Stripe confirms it. / Pago recibido: su plan se actualiza en cuanto Stripe lo confirme.'
+        : 'Payment canceled. Nothing was charged. / Pago cancelado: no se cobró nada.');
+      window.history.replaceState(null, '', window.location.pathname);
+      if (back === 'success') window.setTimeout(() => { getBillingStatus().then(setB); billingProvider().then(setProvider); }, 6000);
+    }
+  }, []);
   if (!b) return null;
+
+  const go = async (fn: () => Promise<{ url?: string; error?: string }>) => {
+    setBusy(true); setNote(null);
+    const r = await fn();
+    if (r.url) { window.location.assign(r.url); return; }
+    setNote(CARD_ERRORS[r.error ?? ''] ?? 'Something went wrong. Try again. / Algo falló, inténtelo de nuevo.');
+    setBusy(false);
+  };
 
   const usage = b.maxEmployees ? `${b.employeeCount}/${b.maxEmployees} employees` : `${b.employeeCount} employees`;
   const warn = b.effective === 'expired' || b.effective === 'past_due' || b.effective === 'suspended' || !b.canAddEmployees;
@@ -24,19 +59,35 @@ export default function BillingBanner() {
   if (b.effective === 'suspended') message = 'Account suspended by Trackly support: time clock, leave requests and approvals keep working, but you cannot add people or change settings. Contact contacto@geovannix.com. / Cuenta suspendida por soporte de Trackly.';
   else if (b.effective === 'trialing') message = `Free trial: ${daysLeft(b.trialEndsAt)} day(s) left (ends ${formatDate(b.trialEndsAt!)}).`;
   else if (b.effective === 'expired') message = 'Your plan has expired. Time clock and leave requests keep working, but you cannot add employees.';
-  else if (b.effective === 'past_due') message = 'Your last payment failed. Please update your payment method.';
+  else if (b.effective === 'past_due') message = 'Your last payment failed. Update your card within 7 days to keep adding people. / Su último pago falló: actualice la tarjeta en 7 días.';
   else if (b.status === 'canceled') message = `Subscription canceled. Access continues until ${formatDate(b.currentPeriodEnd ?? b.trialEndsAt ?? new Date().toISOString())}.`;
-  else message = 'Subscription active.';
+  else message = b.currentPeriodEnd ? `Subscription active until ${formatDate(b.currentPeriodEnd)}.` : 'Subscription active.';
   if (!warn && b.maxEmployees && b.employeeCount >= b.maxEmployees) message += ' Employee limit reached.';
 
+  const paysByCard = provider === 'stripe';
+
   return (
-    <div className={`stat-card flex items-center gap-3 ${warn ? 'border-secondary/50 bg-accent/50' : ''}`}>
-      <CreditCard className={`h-5 w-5 shrink-0 ${warn ? 'text-warning' : 'text-primary'}`} />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{b.planName} · {usage}</p>
-        <p className="text-xs text-muted-foreground">{message}</p>
+    <div className={`stat-card space-y-2 ${warn ? 'border-secondary/50 bg-accent/50' : ''}`}>
+      <div className="flex flex-wrap items-center gap-3">
+        <CreditCard className={`h-5 w-5 shrink-0 ${warn ? 'text-warning' : 'text-primary'}`} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{b.planName} · {usage}</p>
+          <p className="text-xs text-muted-foreground">{message}</p>
+        </div>
+        {cards && b.effective !== 'suspended' && (
+          paysByCard ? (
+            <Button size="sm" variant="outline" className="h-8 gap-1" disabled={busy} onClick={() => go(openBillingPortal)}>
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Manage billing / Administrar pago
+            </Button>
+          ) : (
+            <Button size="sm" className="h-8 gap-1" disabled={busy} onClick={() => go(startCardCheckout)}>
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Pay by card (USD) / Pagar con tarjeta
+            </Button>
+          )
+        )}
+        <button type="button" className="text-xs text-primary underline shrink-0" onClick={() => setPlansOpen(true)}>Change plan</button>
       </div>
-      <button type="button" className="text-xs text-primary underline shrink-0" onClick={() => setPlansOpen(true)}>Change plan</button>
+      {note && <p className="text-xs">{note}</p>}
       <PlansDialog open={plansOpen} currentPlanId={b.planId} people={b.employeeCount} onClose={() => setPlansOpen(false)} />
     </div>
   );

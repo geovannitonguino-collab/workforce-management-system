@@ -36,6 +36,11 @@ Only names are listed here. Never commit real values.
 | `VITE_SUPABASE_URL` | `.env` locally, Vercel project settings in production | yes |
 | `VITE_SUPABASE_ANON_KEY` | `.env` locally, Vercel project settings in production (the public anon / publishable key, never the service role key) | yes |
 | `VITE_SENTRY_DSN` | Vercel project settings (Production) | no: without it, error reporting stays off and nothing is sent |
+| `SUPABASE_SERVICE_ROLE_KEY` | Vercel, Production only, server side (never `VITE_`) | no: without it, director invitations and card payments stay off |
+| `STRIPE_SECRET_KEY` | Vercel, Production only, server side | no: without the four Stripe variables, card payments stay off |
+| `STRIPE_WEBHOOK_SECRET` | Vercel, Production only, server side | see above |
+| `STRIPE_PRICE_BASE_USD` | Vercel, Production only (the Stripe price id of the monthly base fee) | see above |
+| `STRIPE_PRICE_SEAT_USD` | Vercel, Production only (the Stripe price id of the monthly per-person fee) | see above |
 
 The backup and monitoring workflows use their own GitHub secrets; see [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
