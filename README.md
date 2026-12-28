@@ -41,6 +41,12 @@ Only names are listed here. Never commit real values.
 | `STRIPE_WEBHOOK_SECRET` | Vercel, Production only, server side | see above |
 | `STRIPE_PRICE_BASE_USD` | Vercel, Production only (the Stripe price id of the monthly base fee) | see above |
 | `STRIPE_PRICE_SEAT_USD` | Vercel, Production only (the Stripe price id of the monthly per-person fee) | see above |
+| `PADDLE_API_KEY` | Vercel, Production only (server API key, `pdl_sdbx_apikey_…` in sandbox) | Paddle card payments (USD) |
+| `PADDLE_WEBHOOK_SECRET` | Vercel, Production only (notification destination secret) | see above |
+| `PADDLE_PRICE_BASE_USD` / `PADDLE_PRICE_SEAT_USD` | Vercel, Production only (Paddle price ids, `pri_…`) | see above |
+| `PADDLE_CLIENT_TOKEN` | Vercel, Production only (public client-side token, `test_…` / `live_…`) | see above |
+| `PADDLE_ENV` | Vercel, Production only: `sandbox` (default) or `production` | see above |
+| `CRON_SECRET` | Vercel, Production only (any long random value) | daily per-person sync for Paddle |
 
 The backup and monitoring workflows use their own GitHub secrets; see [docs/OPERATIONS.md](docs/OPERATIONS.md).
 

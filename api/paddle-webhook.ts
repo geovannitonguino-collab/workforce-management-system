@@ -1,0 +1,41 @@
+/// <reference types="node" />
+/**
+ * Paddle webhook. The Paddle-Signature header is checked against the raw body with PADDLE_WEBHOOK_SECRET
+ * (HMAC-SHA256 of "ts:body", 5-minute window) before anything else; anything else gets 400 and changes nothing.
+ * Subscription events are applied with the service role through billing_apply_event, once per event.
+ * Any failure answers 500 so Paddle retries.
+ */
+import { json, PaddleSubscription, periodEnd, readPaddleConfig, serviceClient, verifyPaddleSignature } from './_paddle.js';
+
+const HANDLED = new Set(['subscription.created', 'subscription.activated', 'subscription.updated', 'subscription.canceled', 'subscription.past_due', 'subscription.paused', 'subscription.resumed']);
+
+export async function POST(request: Request): Promise<Response> {
+  const c = readPaddleConfig();
+  if (!c) return json(503, { error: 'payments_not_configured' });
+  const body = await request.text();
+  if (!verifyPaddleSignature(body, request.headers.get('paddle-signature'), c.webhookSecret)) return json(400, { error: 'invalid_signature' });
+
+  let event: { event_id?: string; event_type?: string; data?: PaddleSubscription };
+  try { event = JSON.parse(body); } catch { return json(400, { error: 'bad_payload' }); }
+  if (!event.event_type || !HANDLED.has(event.event_type) || !event.data || !event.event_id) return json(200, { received: true, ignored: true });
+
+  const sub = event.data;
+  const db = serviceClient(c);
+  try {
+    let org = sub.custom_data?.org_id ?? null;
+    if (!org) {
+      const { data } = await db.rpc('billing_org_lookup', { p_provider: 'paddle', p_customer: sub.customer_id, p_subscription: sub.id });
+      org = Array.isArray(data) && data[0] ? (data[0] as { org_id: string }).org_id : null;
+    }
+    if (!org) return json(200, { received: true, ignored: true });
+    const { error } = await db.rpc('billing_apply_event', {
+      p_provider: 'paddle', p_event_id: event.event_id, p_event_type: event.event_type, p_org: org,
+      p_customer: sub.customer_id, p_subscription: sub.id, p_status: sub.status,
+      p_period_end: periodEnd(sub), p_canceled_at: sub.canceled_at ?? null,
+    });
+    if (error) throw new Error('apply failed');
+  } catch {
+    return json(500, { error: 'processing_failed' });
+  }
+  return json(200, { received: true });
+}

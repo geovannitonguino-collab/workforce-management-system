@@ -1,0 +1,36 @@
+/// <reference types="node" />
+/**
+ * Daily job (Vercel Cron): for every company paying with Paddle, sets the per-person item to the current number
+ * of people, without charging now (proration "do_not_bill"), so the next renewal bills the right amount.
+ * Only Vercel's scheduler can call it: it must send "Authorization: Bearer <CRON_SECRET>".
+ */
+import { json, paddle, PaddleSubscription, readPaddleConfig, serviceClient } from './_paddle.js';
+
+export async function GET(request: Request): Promise<Response> {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) return json(401, { error: 'not_allowed' });
+  const c = readPaddleConfig();
+  if (!c) return json(200, { skipped: 'payments_not_configured' });
+
+  const { data, error } = await serviceClient(c).rpc('billing_seat_list', { p_provider: 'paddle' });
+  if (error) return json(500, { error: 'lookup_failed' });
+  let updated = 0, failed = 0;
+  for (const row of (data ?? []) as { provider_subscription_id: string; status: string; employee_count: number }[]) {
+    // Paddle does not accept item changes while a subscription is past due
+    if (row.status !== 'active') continue;
+    try {
+      const sub = await paddle<PaddleSubscription>(c, 'GET', `/subscriptions/${encodeURIComponent(row.provider_subscription_id)}`);
+      const people = Math.max(1, row.employee_count);
+      const items = (sub.items ?? []).map(i => ({ price_id: i.price?.id ?? i.price_id ?? '', quantity: i.quantity }));
+      const seat = items.find(i => i.price_id === c.priceSeat);
+      if (!seat || seat.quantity === people) continue;
+      seat.quantity = people;
+      // Paddle removes any item left out, so the full list is always sent
+      await paddle(c, 'PATCH', `/subscriptions/${encodeURIComponent(row.provider_subscription_id)}`, { items, proration_billing_mode: 'do_not_bill' });
+      updated++;
+    } catch {
+      failed++;
+    }
+  }
+  return json(failed ? 500 : 200, { updated, failed });
+}
