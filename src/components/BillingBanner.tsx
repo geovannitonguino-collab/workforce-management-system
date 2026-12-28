@@ -18,10 +18,11 @@ export default function BillingBanner() {
   if (!b) return null;
 
   const usage = b.maxEmployees ? `${b.employeeCount}/${b.maxEmployees} employees` : `${b.employeeCount} employees`;
-  const warn = b.effective === 'expired' || b.effective === 'past_due' || !b.canAddEmployees;
+  const warn = b.effective === 'expired' || b.effective === 'past_due' || b.effective === 'suspended' || !b.canAddEmployees;
 
   let message = '';
-  if (b.effective === 'trialing') message = `Free trial: ${daysLeft(b.trialEndsAt)} day(s) left (ends ${formatDate(b.trialEndsAt!)}).`;
+  if (b.effective === 'suspended') message = 'Account suspended by Trackly support: time clock, leave requests and approvals keep working, but you cannot add people or change settings. Contact contacto@geovannix.com. / Cuenta suspendida por soporte de Trackly.';
+  else if (b.effective === 'trialing') message = `Free trial: ${daysLeft(b.trialEndsAt)} day(s) left (ends ${formatDate(b.trialEndsAt!)}).`;
   else if (b.effective === 'expired') message = 'Your plan has expired. Time clock and leave requests keep working, but you cannot add employees.';
   else if (b.effective === 'past_due') message = 'Your last payment failed. Please update your payment method.';
   else if (b.status === 'canceled') message = `Subscription canceled. Access continues until ${formatDate(b.currentPeriodEnd ?? b.trialEndsAt ?? new Date().toISOString())}.`;

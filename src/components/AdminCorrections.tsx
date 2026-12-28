@@ -89,7 +89,7 @@ export default function AdminCorrections({ employees, onResolved, showAudit: can
                 {audit.map(a => (
                   <TableRow key={a.id}>
                     <TableCell className="text-xs whitespace-nowrap">{formatDate(a.createdAt)} {formatTime(a.createdAt)}</TableCell>
-                    <TableCell className="text-xs">{name(a.actorId)}</TableCell>
+                    <TableCell className="text-xs">{a.event.startsWith('support.') ? 'Trackly soporte' : name(a.actorId)}</TableCell>
                     <TableCell className="text-xs font-medium">{a.event}</TableCell>
                     <TableCell className="text-xs text-muted-foreground max-w-[320px] truncate" title={JSON.stringify(a.details)}>{JSON.stringify(a.details)}</TableCell>
                   </TableRow>

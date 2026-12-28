@@ -11,6 +11,7 @@ import NotificationBell from '@/components/NotificationBell';
 import TwoFactorDialog from '@/components/TwoFactorDialog';
 import SecondStepScreen from '@/components/SecondStepScreen';
 import { needsSecondStep } from '@/lib/mfa';
+import { getOrgAccess } from '@/lib/provider';
 import TermsGate from '@/components/TermsGate';
 import { TERMS_VERSION } from '@/lib/legal';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,13 @@ export default function Index() {
     needsSecondStep().then(v => { if (alive) setSecondStep(v); });
     return () => { alive = false; };
   }, [userId]);
+
+  // support can lock a company completely (security or abuse); the database then returns no data at all
+  const [locked, setLocked] = useState(false);
+  useEffect(() => {
+    if (secondStep !== false) { setLocked(false); return; }
+    getOrgAccess().then(a => setLocked(a === 'locked'));
+  }, [secondStep, userId]);
 
   useEffect(() => {
     if (!userId) { setEmployees([]); setLoading(false); return; }
@@ -73,6 +81,18 @@ export default function Index() {
   if (!session) return <Login />;
   if (secondStep === null) return null;
   if (secondStep) return <SecondStepScreen onVerified={() => setSecondStep(false)} onSignOut={signOut} />;
+  if (locked) {
+    return (
+      <div className="min-h-dvh flex items-center justify-center p-4">
+        <div className="stat-card max-w-md space-y-3 text-sm">
+          <h1 className="font-serif text-xl font-semibold">Account locked / Cuenta bloqueada</h1>
+          <p>Trackly support locked this company's account. Contact contacto@geovannix.com.</p>
+          <p className="text-muted-foreground">El soporte de Trackly bloqueó la cuenta de esta empresa. Escribe a contacto@geovannix.com.</p>
+          <Button size="sm" variant="outline" onClick={signOut}>Sign out / Cerrar sesión</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

@@ -158,7 +158,7 @@ export interface BillingStatus {
   planId: string;
   planName: string;
   status: 'trialing' | 'active' | 'past_due' | 'canceled';
-  effective: 'trialing' | 'active' | 'past_due' | 'canceled' | 'expired';
+  effective: 'trialing' | 'active' | 'past_due' | 'canceled' | 'expired' | 'suspended';
   trialEndsAt?: string;
   currentPeriodEnd?: string;
   maxEmployees?: number;

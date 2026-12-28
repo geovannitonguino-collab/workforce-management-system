@@ -7,6 +7,10 @@ import { AuthProvider } from "@/lib/auth";
 import Index from "./pages/Index.tsx";
 import Legal from "./pages/Legal.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import { lazy, Suspense } from "react";
+
+// only the provider ever opens this page, so it is loaded on demand
+const ProviderPanel = lazy(() => import("./pages/ProviderPanel.tsx"));
 
 const queryClient = new QueryClient();
 
@@ -21,6 +25,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/terms" element={<Legal kind="terms" />} />
           <Route path="/privacy" element={<Legal kind="privacy" />} />
+          <Route path="/provider" element={<Suspense fallback={null}><ProviderPanel /></Suspense>} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
