@@ -8,6 +8,9 @@ import Login from '@/pages/Login';
 import ResetPassword from '@/pages/ResetPassword';
 import ChangePasswordDialog from '@/components/ChangePasswordDialog';
 import NotificationBell from '@/components/NotificationBell';
+import TwoFactorDialog from '@/components/TwoFactorDialog';
+import SecondStepScreen from '@/components/SecondStepScreen';
+import { needsSecondStep } from '@/lib/mfa';
 import TermsGate from '@/components/TermsGate';
 import { TERMS_VERSION } from '@/lib/legal';
 import { Button } from '@/components/ui/button';
@@ -23,9 +26,18 @@ export default function Index() {
   const [orgName, setOrgName] = useState<string | null>(null);
 
   const userId = session?.user.id;
+  // null while checking; true when the person turned on two-step verification and still has to enter the code
+  const [secondStep, setSecondStep] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!userId) { setSecondStep(null); return; }
+    let alive = true;
+    needsSecondStep().then(v => { if (alive) setSecondStep(v); });
+    return () => { alive = false; };
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) { setEmployees([]); setLoading(false); return; }
+    if (secondStep !== false) return;
     setLoading(true);
     setError(null);
     (async () => {
@@ -38,7 +50,7 @@ export default function Index() {
         setLoading(false);
       }
     })();
-  }, [userId]);
+  }, [userId, secondStep]);
 
   // RLS decides what each role receives: an employee gets their own row, a manager their team, a director everyone.
   const currentEmployee = employees.find(e => e.userId === userId);
@@ -59,6 +71,8 @@ export default function Index() {
   if (authLoading) return null;
   if (recovering && session) return <ResetPassword />;
   if (!session) return <Login />;
+  if (secondStep === null) return null;
+  if (secondStep) return <SecondStepScreen onVerified={() => setSecondStep(false)} onSignOut={signOut} />;
 
   return (
     <div className="min-h-screen bg-background">
@@ -86,6 +100,7 @@ export default function Index() {
           <div className="flex items-center gap-2 sm:gap-3">
             <span className="text-sm text-muted-foreground hidden sm:inline">{currentEmployee?.name ?? session.user.email}</span>
             {currentEmployee && <NotificationBell onOpenLink={openLink} />}
+            {currentEmployee && <TwoFactorDialog recommended={isDirector} />}
             <ChangePasswordDialog />
             <Button variant="outline" size="sm" onClick={signOut} aria-label="Sign out"><LogOut className="h-4 w-4" /><span className="hidden sm:inline"> Sign out</span></Button>
           </div>
