@@ -9,6 +9,8 @@ import { requestTrial } from '@/lib/provider';
 import { PRICE, YEAR_SAVING } from '@/lib/pricing';
 import { Check, Clock, CalendarDays, FileCheck2, Wallet, ShieldCheck, Smartphone, Loader2, CheckCircle2 } from 'lucide-react';
 import geovannixLogo from '@/assets/geovannix-logo.png';
+import { useLang } from '@/i18n';
+import LanguageToggle from '@/components/LanguageToggle';
 
 
 type Cycle = 'month' | 'year';
@@ -98,11 +100,8 @@ const T = {
   },
 };
 
-function useLang() {
-  return useState<Lang>(typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en');
-}
 
-function Header({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
+function Header({ lang }: { lang: Lang }) {
   const t = T[lang];
   return (
     <header className="border-b border-border bg-background/90 backdrop-blur sticky top-0 z-10">
@@ -113,10 +112,7 @@ function Header({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/pricing">{t.nav.pricing}</Link></Button>
-          <div className="flex items-center gap-0.5 bg-muted rounded-lg p-0.5">
-            <Button size="sm" className="h-7 px-2" variant={lang === 'es' ? 'default' : 'ghost'} onClick={() => setLang('es')}>ES</Button>
-            <Button size="sm" className="h-7 px-2" variant={lang === 'en' ? 'default' : 'ghost'} onClick={() => setLang('en')}>EN</Button>
-          </div>
+          <LanguageToggle />
           <Button asChild size="sm"><Link to="/login">{t.nav.signIn}</Link></Button>
         </nav>
       </div>
@@ -274,11 +270,11 @@ function Footer({ lang }: { lang: Lang }) {
 }
 
 export function Landing() {
-  const [lang, setLang] = useLang();
+  const [lang] = useLang();
   const t = T[lang];
   return (
     <div className="min-h-dvh bg-background">
-      <Header lang={lang} setLang={setLang} />
+      <Header lang={lang} />
       <main>
         <section className="relative overflow-hidden bg-primary text-primary-foreground">
           <svg aria-hidden className="absolute inset-0 h-full w-full opacity-[0.18]" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
@@ -322,10 +318,10 @@ export function Landing() {
 }
 
 export function Pricing() {
-  const [lang, setLang] = useLang();
+  const [lang] = useLang();
   return (
     <div className="min-h-dvh bg-background flex flex-col">
-      <Header lang={lang} setLang={setLang} />
+      <Header lang={lang} />
       <main className="flex-1">
         <PricingBlock lang={lang} />
         <div className="bg-muted/40"><TrialForm lang={lang} /></div>

@@ -7,8 +7,12 @@ import employee from './employee';
 import admin from './admin';
 import contract from './contract';
 import payroll from './payroll';
+import bell from './bell';
+import billing from './billing';
+import mfa from './mfa';
+import provider from './provider';
 
-const groups = [common, errors, auth, shell, labels, employee, admin, contract, payroll] as const;
+const groups = [common, errors, auth, shell, labels, employee, admin, contract, payroll, bell, billing, mfa, provider] as const;
 
 type Group = (typeof groups)[number];
 type Keys<G> = G extends { en: Record<infer K, string> } ? K : never;

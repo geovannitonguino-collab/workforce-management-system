@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { PRIVACY, REFUNDS, TERMS, Lang, LegalDoc } from '@/lib/legal';
 import geovannixLogo from '@/assets/geovannix-logo.png';
+import { getLang } from '@/i18n';
 
 export function LegalDocView({ doc }: { doc: LegalDoc }) {
   return (
@@ -23,7 +24,8 @@ export function LegalDocView({ doc }: { doc: LegalDoc }) {
 }
 
 export default function Legal({ kind }: { kind: 'terms' | 'privacy' | 'refunds' }) {
-  const [lang, setLang] = useState<Lang>(navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en');
+  // starts in the language chosen in the app; the switch below only changes this page
+  const [lang, setLang] = useState<Lang>(getLang());
   const doc = (kind === 'terms' ? TERMS : kind === 'refunds' ? REFUNDS : PRIVACY)[lang];
 
   return (

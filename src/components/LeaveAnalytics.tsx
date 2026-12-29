@@ -53,21 +53,24 @@ export default function LeaveAnalytics({ employee }: Props) {
     return data;
   }, [thisYear, lang]);
 
-  const byCategory = useMemo(() => {
+  const categoryTotals = useMemo(() => {
     const map: Record<string, number> = {};
     thisYear.forEach(r => { map[r.category] = (map[r.category] || 0) + r.hours; });
-    return Object.entries(map).map(([cat, hours]) => ({
-      name: leaveCategoryName(cat), value: hours, color: CAT_CONFIG[cat]?.color || '#888',
-    }));
-  }, [thisYear, lang]);
+    return Object.entries(map);
+  }, [thisYear]);
+  // names are read at render time so they follow the language toggle
+  const byCategory = categoryTotals.map(([cat, hours]) => ({
+    name: leaveCategoryName(cat), value: hours, color: CAT_CONFIG[cat]?.color || '#888',
+  }));
 
-  const byStatus = useMemo(() => {
+  const statusTotals = useMemo(() => {
     const map: Record<string, number> = {};
     thisYear.forEach(r => { map[r.status] = (map[r.status] || 0) + 1; });
-    return Object.entries(map).map(([status, count]) => ({
-      name: statusName(status), value: count, color: STATUS_COLORS[status] || '#888',
-    }));
-  }, [thisYear, lang]);
+    return Object.entries(map);
+  }, [thisYear]);
+  const byStatus = statusTotals.map(([status, count]) => ({
+    name: statusName(status), value: count, color: STATUS_COLORS[status] || '#888',
+  }));
 
   const totalHours = thisYear.reduce((s, r) => s + r.hours, 0);
 
