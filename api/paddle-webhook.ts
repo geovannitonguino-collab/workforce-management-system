@@ -6,6 +6,7 @@
  * Any failure answers 500 so Paddle retries.
  */
 import { json, PaddleSubscription, periodEnd, readPaddleConfig, serviceClient, verifyPaddleSignature } from './_paddle.js';
+import { reconcileSeats, SeatSubscription } from './_seats.js';
 
 const HANDLED = new Set(['subscription.created', 'subscription.activated', 'subscription.updated', 'subscription.canceled', 'subscription.past_due', 'subscription.paused', 'subscription.resumed']);
 
@@ -46,6 +47,9 @@ export async function POST(request: Request): Promise<Response> {
     });
     if (error) throw new Error(`apply failed: ${error.message}`);
     console.info(`paddle webhook ${event.event_type} ${applied === false ? 'already applied before, skipped' : 'applied'} (status ${sub.status}, company ${org})`);
+    // seats paid for this period, and the safety net when fewer seats were paid than active people
+    const seats = await reconcileSeats(c, db, org, sub as SeatSubscription, event.event_type);
+    console.info(`paddle webhook seats: ${seats}`);
   } catch (e) {
     console.error(`paddle webhook ${event.event_type} failed: ${e instanceof Error ? e.message.slice(0, 200) : 'unknown'}`);
     return json(500, { error: 'processing_failed' });

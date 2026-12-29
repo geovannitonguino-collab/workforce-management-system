@@ -97,9 +97,12 @@ export async function openBillingPortal(cfg: BillingConfig): Promise<string | nu
 
 export type SeatQuote =
   | { applies: false }
-  | { applies: true; activateOn: string; amount: number | null; currency: string; canPayNow: boolean };
+  | {
+      applies: true; seatsPaid: number; freeSeats: number; activateOn: string | null;
+      cycle: 'month' | 'year'; amount: number | null; currency: string; canPayNow: boolean;
+    };
 
-/** Asks the server whether adding a person needs the "activate now or on renewal" question (monthly card plan only). */
+/** Paid seats of the company (card plans only): whether a seat is free, and what adding one more would cost. */
 export async function seatQuote(): Promise<SeatQuote> {
   try {
     const { data } = await supabase.auth.getSession();
@@ -108,14 +111,15 @@ export async function seatQuote(): Promise<SeatQuote> {
     const r = await fetch('/api/paddle-seat', { headers: { Authorization: `Bearer ${token}` } });
     if (!r.ok) return { applies: false };
     const q = (await r.json()) as SeatQuote;
-    return q.applies === true && typeof q.activateOn === 'string' ? q : { applies: false };
+    return q.applies === true && typeof q.freeSeats === 'number' ? q : { applies: false };
   } catch {
     return { applies: false };
   }
 }
 
-/** Charges the full month of a person waiting for activation and activates them. Returns an error code or null. */
-export async function paySeatNow(employeeId: string): Promise<string | null> {
-  const r = await post('/api/paddle-seat', { employeeId });
-  return r.activated === true ? null : String(r.error ?? 'error');
+/** For a person waiting for activation: 'now' pays one more seat (or uses a free one) and activates them;
+ *  'renewal' makes the next renewal bill them. Returns an error code or null. */
+export async function settleSeat(employeeId: string, mode: 'now' | 'renewal'): Promise<string | null> {
+  const r = await post('/api/paddle-seat', { employeeId, mode });
+  return r.activated === true || r.scheduled === true ? null : String(r.error ?? 'error');
 }

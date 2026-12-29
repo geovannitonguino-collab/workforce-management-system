@@ -20,7 +20,7 @@ import { useT } from '@/i18n';
 import { leaveCategoryName, roleName } from '@/i18n/labels';
 import { errorText } from '@/i18n/errors';
 import { CONTACT_EMAIL } from '@/lib/legal';
-import { paySeatNow, seatQuote, type SeatQuote } from '@/lib/billing';
+import { seatQuote, settleSeat, type SeatQuote } from '@/lib/billing';
 import { formatMoney } from '@/lib/payrollRun';
 import { PRICE } from '@/lib/pricing';
 
@@ -216,7 +216,7 @@ function AddEmployeeDialog({ onAdd, currentEmployee, departments }: { onAdd: (cr
   const [f, setF] = useState({ name:'', email:'', personalEmail:'', department:'', hireDate:'' });
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setF(prev => ({ ...prev, [k]: e.target.value }));
 
-  // monthly card plan, not the renewal day: ask whether to activate now (paying the full month) or on renewal
+  // card plans: nobody is active without a paid seat. Without a free seat, ask: activate on the next renewal, or pay now
   const [quote, setQuote] = useState<Extract<SeatQuote, { applies: true }> | null>(null);
   const [payNow, setPayNow] = useState(false);
   const [notice, setNotice] = useState<{ text: string; created: Employee } | null>(null);
@@ -242,30 +242,43 @@ function AddEmployeeDialog({ onAdd, currentEmployee, departments }: { onAdd: (cr
     setErr(msg.includes('billing:') ? t('ad.planLimit', { email: CONTACT_EMAIL }) : errorText(e, 'ad.addFailed'));
   };
 
+  const ask = (q: Extract<SeatQuote, { applies: true }>) => { setQuote(q); setPayNow(!q.activateOn && q.canPayNow); };
+
   const submit = async () => {
     setSaving(true); setErr(null);
     try {
       const q = await seatQuote();
-      if (q.applies) { setQuote(q); setPayNow(false); return; }
+      if (q.applies && q.freeSeats <= 0) { ask(q); return; }
       finish(await create());
-    } catch (e) { fail(e); } finally { setSaving(false); }
+    } catch (e) {
+      // someone took the last free seat meanwhile
+      if (String((e as { message?: string })?.message ?? '').includes('seats:')) {
+        const q = await seatQuote();
+        if (q.applies) { ask({ ...q, freeSeats: 0 }); return; }
+      }
+      fail(e);
+    } finally { setSaving(false); }
   };
 
   const confirmSeat = async () => {
     if (!quote) return;
     setSaving(true); setErr(null);
+    // the person is created waiting; the server then charges and activates, or leaves it for the renewal
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     let created: Employee;
-    try { created = await create(quote.activateOn); } catch (e) { fail(e); setSaving(false); return; }
-    if (!payNow) { setSaving(false); finish(created); return; }
-    const code = await paySeatNow(created.id);
+    try { created = await create(quote.activateOn ?? tomorrow); } catch (e) { fail(e); setSaving(false); return; }
+    const code = await settleSeat(created.id, payNow ? 'now' : 'renewal');
     setSaving(false);
+    if (!payNow) { finish(created); return; }
     if (!code) { finish({ ...created, activeFrom: undefined }); return; }
-    const vars = { name: created.name, date: formatDate(quote.activateOn), email: CONTACT_EMAIL };
+    const vars = { name: created.name, date: formatDate(quote.activateOn ?? tomorrow), email: CONTACT_EMAIL };
     setNotice({ created, text: code === 'charge_failed' ? t('seat.err.charge_failed', vars)
       : code === 'charged_not_activated' ? t('seat.err.charged_not_activated', vars) : t('seat.err.generic', vars) });
   };
 
+  const yearly = quote?.cycle === 'year';
   const seatAmount = quote ? formatMoney(quote.amount ?? PRICE.seat, quote.currency) : '';
+  const nowLabel = yearly && quote?.amount == null ? t('seat.nowYear') : t('seat.now', { amount: seatAmount });
 
   return (
     <Dialog open={open} onOpenChange={o => { if (!o && notice) { finish(notice.created); return; } if (!o) reset(); setOpen(o); }}>
@@ -280,26 +293,30 @@ function AddEmployeeDialog({ onAdd, currentEmployee, departments }: { onAdd: (cr
         </>) : quote ? (<>
           <DialogHeader><DialogTitle>{t('seat.title', { name: f.name })}</DialogTitle></DialogHeader>
           <div className="space-y-3 pt-1">
-            <p className="text-sm text-muted-foreground">{t('seat.intro', { date: formatDate(quote.activateOn), amount: seatAmount })}</p>
+            <p className="text-sm text-muted-foreground">
+              {t('seat.full', { paid: quote.seatsPaid })} {quote.activateOn && t('seat.renews', { date: formatDate(quote.activateOn) })}
+            </p>
             <div role="radiogroup" className="space-y-2">
+              {quote.activateOn && (
               <label className={`flex gap-3 rounded-lg border p-3 cursor-pointer ${!payNow ? 'border-primary bg-primary/5' : 'border-border'}`}>
                 <input type="radio" name="seat" className="mt-1" checked={!payNow} onChange={() => setPayNow(false)} />
                 <span><span className="block text-sm font-medium">{t('seat.later', { date: formatDate(quote.activateOn) })}</span>
                   <span className="block text-xs text-muted-foreground">{t('seat.laterNote')}</span></span>
               </label>
+              )}
               {quote.canPayNow ? (
                 <label className={`flex gap-3 rounded-lg border p-3 cursor-pointer ${payNow ? 'border-primary bg-primary/5' : 'border-border'}`}>
                   <input type="radio" name="seat" className="mt-1" checked={payNow} onChange={() => setPayNow(true)} />
-                  <span><span className="block text-sm font-medium">{t('seat.now', { amount: seatAmount })}</span>
-                    <span className="block text-xs text-warning">{t('seat.nowNote')}</span></span>
+                  <span><span className="block text-sm font-medium">{nowLabel}</span>
+                    <span className="block text-xs text-warning">{t(yearly ? 'seat.nowYearNote' : 'seat.nowNote')}</span></span>
                 </label>
               ) : <p className="text-xs text-muted-foreground">{t('seat.directorOnly')}</p>}
             </div>
             {err && <p className="text-sm text-destructive">{err}</p>}
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => { setQuote(null); setErr(null); }} disabled={saving}>{t('seat.back')}</Button>
-              <Button className="flex-1" onClick={confirmSeat} disabled={saving}>
-                {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} {payNow ? t('seat.now', { amount: seatAmount }) : t('seat.confirm')}
+              <Button className="flex-1" onClick={confirmSeat} disabled={saving || (!payNow && !quote.activateOn)}>
+                {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} {payNow ? nowLabel : t('seat.confirm')}
               </Button>
             </div>
           </div>

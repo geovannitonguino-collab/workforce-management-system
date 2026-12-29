@@ -122,11 +122,22 @@ describe('Paddle server functions', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('daily seat sync: only with the cron secret, sends the full item list and never bills immediately', async () => {
+  // rpc answers by function name (each server function asks the database for different things)
+  const rpcBy = (m: Record<string, unknown>) => rpc.mockImplementation(async (_key: string, fn: string) => ({ data: fn in m ? m[fn] : true, error: null }));
+  const seatSub = (seats: number, over: Record<string, unknown> = {}) => ({
+    id: 'sub_1', status: 'active', customer_id: 'ctm_1', custom_data: { org_id: ORG }, canceled_at: null, next_billed_at: '2027-02-01T00:00:00Z',
+    current_billing_period: { starts_at: '2027-01-01T00:00:00Z', ends_at: '2027-02-01T00:00:00Z' },
+    items: [{ price: { id: 'pri_base' }, quantity: 1 }, { price: { id: 'pri_seat' }, quantity: seats }], ...over,
+  });
+  const state = (seats_paid: number | null, active_count: number, people_count = active_count, seats_period_start: string | null = '2027-01-01T00:00:00Z') =>
+    [{ seats_paid, active_count, people_count, seats_period_start }];
+  const patches = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH').map(([, init]) => JSON.parse(init.body));
+
+  it('daily seat sync: only with the cron secret; the next renewal bills everybody, nothing is billed now', async () => {
     expect((await syncSeats(new Request('https://x/api'))).status).toBe(401);
-    rpc.mockResolvedValue({ data: [{ provider_subscription_id: 'sub_1', status: 'active', employee_count: 9 }], error: null });
+    rpcBy({ billing_seat_list: [{ org_id: ORG, provider_subscription_id: 'sub_1', status: 'active', employee_count: 9 }], billing_seat_state: state(6, 7, 9) });
     fetchMock
-      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { id: 'sub_1', items: [{ price: { id: 'pri_base' }, quantity: 1 }, { price: { id: 'pri_seat' }, quantity: 6 }] } })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: seatSub(6) })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ data: {} })));
     const r = await syncSeats(new Request('https://x/api', { headers: { Authorization: 'Bearer cron-secret' } }));
     expect(await r.json()).toEqual({ updated: 1, failed: 0 });
@@ -134,6 +145,38 @@ describe('Paddle server functions', () => {
     expect(url).toBe('https://sandbox-api.paddle.com/subscriptions/sub_1');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toEqual({ items: [{ price_id: 'pri_base', quantity: 1 }, { price_id: 'pri_seat', quantity: 9 }], proration_billing_mode: 'do_not_bill' });
+    expect(rpc).not.toHaveBeenCalledWith('service', 'billing_set_seats', expect.anything());
+  });
+
+  it('daily seat sync fills the seats paid of a subscription from before paid seats (never below the active people)', async () => {
+    rpcBy({ billing_seat_list: [{ org_id: ORG, provider_subscription_id: 'sub_1', status: 'active', employee_count: 9 }], billing_seat_state: state(null, 9) });
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ data: seatSub(6) }))).mockResolvedValueOnce(new Response(JSON.stringify({ data: {} })));
+    await syncSeats(new Request('https://x/api', { headers: { Authorization: 'Bearer cron-secret' } }));
+    expect(rpc).toHaveBeenCalledWith('service', 'billing_set_seats', { p_org: ORG, p_seats: 9, p_period_start: '2027-01-01T00:00:00Z' });
+  });
+
+  it('webhook safety net: a new subscription with fewer seats than active people is charged the missing seats now', async () => {
+    rpcBy({ billing_seat_state: state(null, 5) });
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: {} })));
+    expect((await webhook(hook({ ...subEvent(), event_type: 'subscription.created', data: seatSub(2) }))).status).toBe(200);
+    expect(patches()).toEqual([{ items: [{ price_id: 'pri_base', quantity: 1 }, { price_id: 'pri_seat', quantity: 5 }], proration_billing_mode: 'prorated_immediately', on_payment_failure: 'prevent_change' }]);
+    expect(rpc).toHaveBeenCalledWith('service', 'billing_set_seats', { p_org: ORG, p_seats: 5, p_period_start: '2027-01-01T00:00:00Z' });
+  });
+
+  it('webhook: extra seats paid stay as free seats; within the same period nothing changes; a renewal resets the seats', async () => {
+    rpcBy({ billing_seat_state: state(null, 5) });
+    await webhook(hook({ ...subEvent(), event_type: 'subscription.created', data: seatSub(20) }));
+    expect(patches()).toEqual([]);
+    expect(rpc).toHaveBeenCalledWith('service', 'billing_set_seats', { p_org: ORG, p_seats: 20, p_period_start: '2027-01-01T00:00:00Z' });
+
+    rpc.mockClear();
+    rpcBy({ billing_seat_state: state(20, 5) });
+    await webhook(hook({ ...subEvent(), event_id: 'evt_2', data: seatSub(5) })); // our own nightly change, same period
+    expect(rpc).not.toHaveBeenCalledWith('service', 'billing_set_seats', expect.anything());
+
+    await webhook(hook({ ...subEvent(), event_id: 'evt_3', data: seatSub(6, { current_billing_period: { starts_at: '2027-02-01T00:00:00Z', ends_at: '2027-03-01T00:00:00Z' } }) }));
+    expect(rpc).toHaveBeenCalledWith('service', 'billing_set_seats', { p_org: ORG, p_seats: 6, p_period_start: '2027-02-01T00:00:00Z' });
+    expect(patches()).toEqual([]);
   });
 
   const yearlyEnv = { PADDLE_PRICE_BASE_USD_YEAR: 'pri_base_y', PADDLE_PRICE_SEAT_USD_YEAR: 'pri_seat_y' };
@@ -155,20 +198,13 @@ describe('Paddle server functions', () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).items).toEqual([{ price_id: 'pri_base', quantity: 1 }, { price_id: 'pri_seat', quantity: 4 }]);
   });
 
-  it('yearly seat sync: more people are charged now (prorated), fewer people are not refunded', async () => {
+  it('yearly seat sync: also never bills now (added people pay when they are added)', async () => {
     Object.assign(process.env, yearlyEnv);
-    const yearlySub = (seats: number) => new Response(JSON.stringify({ data: { id: 'sub_y', items: [{ price: { id: 'pri_base_y' }, quantity: 1 }, { price: { id: 'pri_seat_y' }, quantity: seats }] } }));
-    const run = () => syncSeats(new Request('https://x/api', { headers: { Authorization: 'Bearer cron-secret' } }));
-
-    rpc.mockResolvedValue({ data: [{ provider_subscription_id: 'sub_y', status: 'active', employee_count: 12 }], error: null });
-    fetchMock.mockResolvedValueOnce(yearlySub(10)).mockResolvedValueOnce(new Response(JSON.stringify({ data: {} })));
-    expect(await (await run()).json()).toEqual({ updated: 1, failed: 0 });
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ items: [{ price_id: 'pri_base_y', quantity: 1 }, { price_id: 'pri_seat_y', quantity: 12 }], proration_billing_mode: 'prorated_immediately' });
-
-    fetchMock.mockReset();
-    rpc.mockResolvedValue({ data: [{ provider_subscription_id: 'sub_y', status: 'active', employee_count: 8 }], error: null });
-    fetchMock.mockResolvedValueOnce(yearlySub(10)).mockResolvedValueOnce(new Response(JSON.stringify({ data: {} })));
-    await run();
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body).proration_billing_mode).toBe('do_not_bill');
+    rpcBy({ billing_seat_list: [{ org_id: ORG, provider_subscription_id: 'sub_y', status: 'active', employee_count: 12 }], billing_seat_state: state(12, 12) });
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { id: 'sub_y', status: 'active', items: [{ price: { id: 'pri_base_y' }, quantity: 1 }, { price: { id: 'pri_seat_y' }, quantity: 10 }] } })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: {} })));
+    await syncSeats(new Request('https://x/api', { headers: { Authorization: 'Bearer cron-secret' } }));
+    expect(patches()).toEqual([{ items: [{ price_id: 'pri_base_y', quantity: 1 }, { price_id: 'pri_seat_y', quantity: 12 }], proration_billing_mode: 'do_not_bill' }]);
   });
 });
