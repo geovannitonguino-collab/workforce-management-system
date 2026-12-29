@@ -1,6 +1,6 @@
 import React, { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from 'vitest';
 
 // Radix needs these browser APIs, which jsdom does not provide
 class RO { observe() {} unobserve() {} disconnect() {} }
@@ -24,6 +24,13 @@ vi.mock('@/lib/store', () => ({
 }));
 
 import CompanyCalendar from '@/components/CompanyCalendar';
+import { setLang, translate, type Lang } from '@/i18n';
+import { formatDate } from '@/lib/calculations';
+
+// the same checks run with the interface in English and in Spanish
+let lang: Lang = 'en';
+const tx = (k: Parameters<typeof translate>[1], v?: Record<string, string>) => translate(lang, k, v);
+const exact = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
@@ -37,9 +44,11 @@ async function waitFor(check: () => void, timeout = 3000) {
 }
 const dialog = () => document.body.querySelector('[role="alertdialog"]') as HTMLElement | null;
 const button = (label: RegExp) => [...document.body.querySelectorAll('button')].find(b => label.test(b.textContent ?? '')) as HTMLButtonElement;
-const clickTrash = (date: string) => act(async () => { (document.body.querySelector(`button[aria-label="Remove ${date}"]`) as HTMLElement).click(); });
+const clickTrash = (date: string) => act(async () => { (document.body.querySelector(`button[aria-label="${tx('cal.remove', { date })}"]`) as HTMLElement).click(); });
 
+function setup() {
 beforeEach(async () => {
+  setLang(lang);
   holidays.splice(0, holidays.length, { id: 'h1', date: '2026-12-25', name: 'Navidad' }, { id: 'h2', date: '2027-01-01', name: 'Año nuevo' });
   deleteHoliday.mockClear(); release = null;
   host = document.createElement('div'); document.body.appendChild(host);
@@ -48,21 +57,24 @@ beforeEach(async () => {
   await waitFor(() => expect(document.body.textContent).toContain('Navidad'));
 });
 afterEach(async () => { await act(async () => root?.unmount()); host?.remove(); document.body.innerHTML = ''; });
+}
 
-describe('deleting a company holiday asks first', () => {
+describe.each(['en', 'es'] as const)('deleting a company holiday asks first (%s)', (l) => {
+  beforeAll(() => { lang = l; });
+  setup();
   it('the trash icon only opens the dialog, with the exact date and name and focus on Cancel', async () => {
     await clickTrash('2026-12-25');
     await waitFor(() => expect(dialog()).not.toBeNull());
     expect(deleteHoliday).not.toHaveBeenCalled();
-    expect(dialog()!.textContent).toContain('Dec 25, 2026 · Navidad');
-    expect(dialog()!.textContent).toContain('¿Borrar este feriado?');
-    expect(document.activeElement?.textContent).toBe('Cancel / Cancelar');
+    expect(dialog()!.textContent).toContain(`${formatDate('2026-12-25')} · Navidad`);
+    expect(dialog()!.textContent).toContain(tx('cal.deleteTitle'));
+    expect(document.activeElement?.textContent).toBe(tx('common.cancel'));
   });
 
   it('Cancel closes it and deletes nothing', async () => {
     await clickTrash('2026-12-25');
     await waitFor(() => expect(dialog()).not.toBeNull());
-    await act(async () => { button(/^Cancel \/ Cancelar$/).click(); });
+    await act(async () => { button(exact(tx('common.cancel'))).click(); });
     await waitFor(() => expect(dialog()).toBeNull());
     expect(deleteHoliday).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('Navidad');
@@ -71,9 +83,9 @@ describe('deleting a company holiday asks first', () => {
   it('Delete removes exactly that holiday once, even with a double click', async () => {
     await clickTrash('2027-01-01');
     await waitFor(() => expect(dialog()).not.toBeNull());
-    await act(async () => { button(/Delete \/ Borrar/).click(); });
-    await waitFor(() => expect(button(/Delete \/ Borrar/).disabled).toBe(true));   // disabled while deleting
-    await act(async () => { button(/Delete \/ Borrar/).click(); });                // second click is ignored
+    await act(async () => { button(exact(tx('common.delete'))).click(); });
+    await waitFor(() => expect(button(exact(tx('common.delete'))).disabled).toBe(true));   // disabled while deleting
+    await act(async () => { button(exact(tx('common.delete'))).click(); });                // second click is ignored
     expect(deleteHoliday).toHaveBeenCalledTimes(1);
     expect(deleteHoliday).toHaveBeenCalledWith('h2');
     await act(async () => { release!(); });

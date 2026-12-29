@@ -16,10 +16,15 @@ import ContractDialog from '@/components/ContractDialog';
 import PayrollPanel from '@/components/PayrollPanel';
 import CompanyCalendar from '@/components/CompanyCalendar';
 import { Users, DollarSign, Download, PlusCircle, Edit, FileText, Clock, CheckCircle2, XCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { useT } from '@/i18n';
+import { leaveCategoryName, roleName } from '@/i18n/labels';
+import { errorText } from '@/i18n/errors';
+import { CONTACT_EMAIL } from '@/lib/legal';
 
 interface Props { currentEmployee?: Employee; onEmployeeChange?: () => void; }
 
 export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Props) {
+  const t = useT();
   const isDirector = isDirectorRole(currentEmployee?.role);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -54,7 +59,7 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
 
   if (loading) return (
     <div className="flex items-center justify-center py-32 gap-3 text-muted-foreground">
-      <Loader2 className="h-6 w-6 animate-spin" /><span>Loading admin data…</span>
+      <Loader2 className="h-6 w-6 animate-spin" /><span>{t('ad.loading')}</span>
     </div>
   );
 
@@ -64,9 +69,9 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
       {/* KPI cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {[
-          { icon: Users, color: 'text-primary', bg: 'bg-primary/10', label: 'People', value: String(employees.length),
-            sub: isDirector ? `${employees.filter(e => isDirectorRole(e.role)).length} director · ${employees.filter(e => e.role === 'manager').length} manager` : 'your team' },
-          { icon: AlertCircle, color: 'text-foreground', bg: 'bg-secondary/40', label: 'Pending leave approvals', value: String(pending.length), sub: pending.length ? 'waiting for you' : 'all clear' },
+          { icon: Users, color: 'text-primary', bg: 'bg-primary/10', label: t('ad.people'), value: String(employees.length),
+            sub: isDirector ? t('ad.directorsManagers', { d: employees.filter(e => isDirectorRole(e.role)).length, m: employees.filter(e => e.role === 'manager').length }) : t('ad.yourTeam') },
+          { icon: AlertCircle, color: 'text-foreground', bg: 'bg-secondary/40', label: t('ad.pendingLeave'), value: String(pending.length), sub: pending.length ? t('ad.waiting') : t('ad.allClear') },
         ].map(({ icon: Icon, color, bg, label, value, sub }) => (
           <div key={label} className="stat-card">
             <div className="flex items-start justify-between">
@@ -98,9 +103,9 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
         <div className="stat-card border-secondary/50 bg-accent/50">
           <div className="flex items-center gap-2 mb-4">
             <AlertCircle className="h-5 w-5 text-warning" />
-            <h3 className="text-base font-semibold text-foreground">Pending Approvals</h3>
+            <h3 className="text-base font-semibold text-foreground">{t('ad.pendingTitle')}</h3>
             <span className="ml-auto text-xs font-semibold bg-secondary/25 text-foreground border border-secondary/50 rounded-full px-2.5 py-0.5">
-              {pending.length} pending
+              {t('ac.pending', { n: pending.length })}
             </span>
           </div>
           <div className="space-y-2">
@@ -111,23 +116,23 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
                   <div className="min-w-0 sm:basis-full lg:basis-auto">
                     <p className="text-sm font-semibold text-foreground">{emp?.name}</p>
                     <div className="flex flex-wrap items-center gap-x-2 mt-0.5 text-xs text-muted-foreground">
-                      <span className="capitalize font-medium">{lr.category}</span>
+                      <span className="font-medium">{leaveCategoryName(lr.category)}</span>
                       <span>·</span><span>{lr.hours}h</span>
                       <span>·</span><span>{formatDate(lr.startDate)}</span>
-                      {lr.unpaidHours > 0 && <span className="text-destructive font-medium">{lr.unpaidHours}h unpaid</span>}
+                      {lr.unpaidHours > 0 && <span className="text-destructive font-medium">{t('lh.unpaid', { hours: lr.unpaidHours })}</span>}
                     </div>
                   </div>
                   <Input className="h-9 text-xs sm:flex-1 sm:min-w-[14rem]" maxLength={500}
-                    placeholder="Reason (optional) / Motivo (opcional)" aria-label="Reason (optional) / Motivo (opcional)"
+                    placeholder={t('ac.notePh')} aria-label={t('ac.notePh')}
                     value={leaveNotes[lr.id] ?? ''} onChange={e => setLeaveNotes(n => ({ ...n, [lr.id]: e.target.value }))} />
                   <div className="flex gap-2 sm:shrink-0">
                     <Button size="sm" onClick={() => approve(lr.id)}
                       className="h-9 flex-1 sm:flex-none gap-1.5 bg-success hover:bg-success/90 text-success-foreground">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                      <CheckCircle2 className="h-3.5 w-3.5" /> {t('ac.approve')}
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => reject(lr.id)}
                       className="h-9 flex-1 sm:flex-none gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10">
-                      <XCircle className="h-3.5 w-3.5" /> Reject
+                      <XCircle className="h-3.5 w-3.5" /> {t('ac.reject')}
                     </Button>
                   </div>
                 </div>
@@ -145,9 +150,9 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
         <div className="flex items-center justify-between mb-5">
           <div>
             <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <Users className="h-4 w-4 text-primary" /> People
+              <Users className="h-4 w-4 text-primary" /> {t('ad.people')}
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">{employees.length} members</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('ad.members', { n: employees.length })}</p>
           </div>
           <AddEmployeeDialog currentEmployee={currentEmployee} departments={departments} onAdd={async (created) => { await loadAll(); onEmployeeChange?.(); if (created) setContractFor(created); }} />
         </div>
@@ -155,8 +160,8 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                {['Name','Department','Hired','Role',''].map(h => (
-                  <TableHead key={h} className="font-semibold text-xs">{h}</TableHead>
+                {[t('co.name'), t('co.department'), t('ad.hired'), t('co.role'), ''].map((h, i) => (
+                  <TableHead key={i} className="font-semibold text-xs">{h}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -164,7 +169,7 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
               {employees.map(emp => (
                 <TableRow key={emp.id} className="hover:bg-muted/30">
                   <TableCell>
-                    <div><p className="text-sm font-medium">{emp.name}</p><p className="text-xs text-muted-foreground">{emp.email}</p>{emp.personalEmail && <p className="text-[11px] text-muted-foreground/80">Personal: {emp.personalEmail}</p>}</div>
+                    <div><p className="text-sm font-medium">{emp.name}</p><p className="text-xs text-muted-foreground">{emp.email}</p>{emp.personalEmail && <p className="text-[11px] text-muted-foreground/80">{t('ad.personal', { email: emp.personalEmail })}</p>}</div>
                   </TableCell>
                   <TableCell className="text-sm">{departments.find(d => d.id === emp.departmentId)?.name ?? emp.department}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{formatDate(emp.hireDate)}</TableCell>
@@ -176,8 +181,8 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
                   <TableCell>
                     {(isDirector || emp.id !== currentEmployee?.id) && (
                       <div className="flex items-center gap-1">
-                        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs gap-1" title="Contract, pay and time off" onClick={() => setContractFor(emp)}>
-                          <FileText className="h-3.5 w-3.5" /> Contract
+                        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs gap-1" title={t('ad.contractTip')} onClick={() => setContractFor(emp)}>
+                          <FileText className="h-3.5 w-3.5" /> {t('ad.contract')}
                         </Button>
                         <EditEmployeeDialog employee={emp} isDirector={isDirector} onSave={async () => { await loadAll(); onEmployeeChange?.(); }} />
                       </div>
@@ -197,6 +202,7 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
 }
 
 function AddEmployeeDialog({ onAdd, currentEmployee, departments }: { onAdd: (created?: Employee) => void; currentEmployee?: Employee; departments: Department[] }) {
+  const t = useT();
   const isDirector = isDirectorRole(currentEmployee?.role);
   // a manager can only place new people in the departments they head
   const allowed = isDirector ? departments : departments.filter(d => d.managerEmployeeId === currentEmployee?.id);
@@ -225,38 +231,38 @@ function AddEmployeeDialog({ onAdd, currentEmployee, departments }: { onAdd: (cr
       onAdd(created);
     } catch (e) {
       const msg = String((e as { message?: string })?.message ?? '');
-      setErr(msg.includes('billing:') ? 'Your plan does not allow adding more employees (limit reached or subscription inactive). Contact contacto@geovannix.com.' : 'Could not add the employee. Check the data and try again.');
+      setErr(msg.includes('billing:') ? t('ad.planLimit', { email: CONTACT_EMAIL }) : errorText(e, 'ad.addFailed'));
     } finally { setSaving(false); }
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" className="gap-2 h-8 text-xs"><PlusCircle className="h-3.5 w-3.5" /> Add Employee</Button>
+        <Button size="sm" className="gap-2 h-8 text-xs"><PlusCircle className="h-3.5 w-3.5" /> {t('ad.add')}</Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>Add New Employee</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('ad.addTitle')}</DialogTitle></DialogHeader>
         <div className="space-y-3 pt-1">
           <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2"><Label>Full Name</Label><Input value={f.name} onChange={set('name')} placeholder="e.g. María García" /></div>
-            <div className="col-span-2"><Label>Corporate email (sign-in)</Label><Input value={f.email} onChange={set('email')} placeholder="maria@company.com" /></div>
-            <div className="col-span-2"><Label>Personal email (HR contact, optional)</Label><Input type="email" value={f.personalEmail} onChange={set('personalEmail')} placeholder="maria.personal@gmail.com" /></div>
+            <div className="col-span-2"><Label>{t('ad.fullName')}</Label><Input value={f.name} onChange={set('name')} placeholder={t('ad.namePh')} /></div>
+            <div className="col-span-2"><Label>{t('ad.corpEmail')}</Label><Input value={f.email} onChange={set('email')} placeholder={t('ad.emailPh')} /></div>
+            <div className="col-span-2"><Label>{t('ad.personalEmail')}</Label><Input type="email" value={f.personalEmail} onChange={set('personalEmail')} placeholder="maria.personal@gmail.com" /></div>
             <div>
-              <Label>Department</Label>
+              <Label>{t('co.department')}</Label>
               {departments.length > 0 ? (
                 <Select value={deptId} onValueChange={setDeptId}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t('ad.select')} /></SelectTrigger>
                   <SelectContent>{allowed.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
                 </Select>
               ) : (
-                <Input value={f.department} onChange={set('department')} placeholder="Engineering" />
+                <Input value={f.department} onChange={set('department')} placeholder={t('ad.deptPh')} />
               )}
             </div>
-            <div><Label>Hire Date</Label><Input type="date" value={f.hireDate} onChange={set('hireDate')} /></div>
+            <div><Label>{t('ad.hired')}</Label><Input type="date" value={f.hireDate} onChange={set('hireDate')} /></div>
           </div>
           {err && <p className="text-sm text-destructive">{err}</p>}
           <Button className="w-full" onClick={submit} disabled={!f.name || !f.email || saving || (departments.length > 0 && !deptId)}>
-            {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} Add and set up contract
+            {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} {t('ad.addSubmit')}
           </Button>
         </div>
       </DialogContent>
@@ -265,6 +271,7 @@ function AddEmployeeDialog({ onAdd, currentEmployee, departments }: { onAdd: (cr
 }
 
 function EditEmployeeDialog({ employee, onSave, isDirector }: { employee: Employee; onSave: () => void; isDirector: boolean }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [f, setF] = useState({
@@ -305,51 +312,51 @@ function EditEmployeeDialog({ employee, onSave, isDirector }: { employee: Employ
     } catch (e) {
       const m = String((e as { message?: string })?.message ?? '');
       setErr(
-        m.includes('at least one director') ? 'The organization must keep at least one director.'
-        : m.includes('only set the role') ? 'A manager can only set the role to Employee or Manager.'
-        : m.includes('personal_email_format') ? 'The personal email is not valid.'
-        : m.includes('duplicate') || m.includes('uniq') ? 'Another person in the company already uses that email.'
-        : 'Could not save the change.');
+        m.includes('at least one director') ? t('err.keepDirector')
+        : m.includes('only set the role') ? t('err.managerRole')
+        : m.includes('personal_email_format') ? t('ad.personalInvalid')
+        : m.includes('duplicate') || m.includes('uniq') ? t('ad.emailInUse')
+        : errorText(e, 'ad.saveFailed'));
     } finally { setSaving(false); }
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="ghost" className="h-7 w-7 p-0"><Edit className="h-3.5 w-3.5" /></Button>
+        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title={t('ad.editTip')} aria-label={t('ad.editTip')}><Edit className="h-3.5 w-3.5" /></Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>Edit — {employee.name}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('ad.editTitle', { name: employee.name })}</DialogTitle></DialogHeader>
         <div className="space-y-3 pt-1">
-          {isDirector && !employee.departmentId && <div><Label>Department</Label><Input value={f.department} onChange={set('department')} /></div>}
+          {isDirector && !employee.departmentId && <div><Label>{t('co.department')}</Label><Input value={f.department} onChange={set('department')} /></div>}
           <div>
-            <Label>Corporate email (sign-in)</Label>
+            <Label>{t('ad.corpEmail')}</Label>
             <Input type="email" value={f.email} onChange={set('email')} disabled={!isDirector} />
             <p className="text-xs text-muted-foreground mt-1">
               {isDirector
-                ? (employee.userId ? 'This person already has a login; changing this does not change the email they sign in with.' : 'Used to create their login.')
-                : 'Only a director can change the corporate email.'}
+                ? (employee.userId ? t('ad.hasLogin') : t('ad.forLogin'))
+                : t('ad.onlyDirectorEmail')}
             </p>
           </div>
           <div>
-            <Label>Personal email (HR contact)</Label>
-            <Input type="email" value={f.personalEmail} onChange={set('personalEmail')} placeholder="For emergencies and hiring communications" />
+            <Label>{t('ad.personalEmailHr')}</Label>
+            <Input type="email" value={f.personalEmail} onChange={set('personalEmail')} placeholder={t('ad.personalPh2')} />
           </div>
           <div>
-            <Label>Role</Label>
+            <Label>{t('co.role')}</Label>
             <Select value={role} onValueChange={v => setRole(v as typeof role)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {isDirector && <SelectItem value="director">Director</SelectItem>}
-                <SelectItem value="manager">Manager</SelectItem>
-                <SelectItem value="employee">Employee</SelectItem>
+                {isDirector && <SelectItem value="director">{roleName('director')}</SelectItem>}
+                <SelectItem value="manager">{roleName('manager')}</SelectItem>
+                <SelectItem value="employee">{roleName('employee')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <p className="text-xs text-muted-foreground">Pay, vacation and PTO are edited in the person's <strong>Contract</strong>.</p>
+          <p className="text-xs text-muted-foreground">{t('ad.contractNote')}</p>
           {err && <p className="text-sm text-destructive">{err}</p>}
           <Button className="w-full" onClick={submit} disabled={saving}>
-            {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} Save Changes
+            {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} {t('ad.saveChanges')}
           </Button>
         </div>
       </DialogContent>
