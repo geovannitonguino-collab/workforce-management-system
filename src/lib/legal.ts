@@ -1,7 +1,7 @@
 /** Versión vigente. Súbela cuando cambie el texto: todos tendrán que volver a aceptar. */
 import { PRICE as APP_PRICE } from './pricing';
 
-export const TERMS_VERSION = '2026-12-29.2';
+export const TERMS_VERSION = '2026-12-29.3';
 export const CONTACT_EMAIL = 'contacto@geovannix.com';
 
 /**
