@@ -33,12 +33,12 @@ export default function BillingBanner() {
   useEffect(() => {
     getBillingStatus().then(setB);
     billingConfig().then(c => { setCfg(c); if (c.provider) billingProvider().then(setProvider); });
-    // back from Stripe: the plan changes once Stripe confirms, usually within seconds
+    // back from the card payment page: the plan changes once the payment provider confirms, usually within seconds
     const params = new URLSearchParams(window.location.search);
     const back = params.get('billing');
     if (back) {
       setNote(back === 'success'
-        ? 'Payment received. Your plan updates as soon as Stripe confirms it. / Pago recibido: su plan se actualiza en cuanto Stripe lo confirme.'
+        ? 'Payment received. Your plan updates in a few seconds, once the payment is confirmed. / Pago recibido: su plan se actualiza en unos segundos, cuando se confirme el pago.'
         : 'Payment canceled. Nothing was charged. / Pago cancelado: no se cobró nada.');
       window.history.replaceState(null, '', window.location.pathname);
       if (back === 'success') window.setTimeout(() => { getBillingStatus().then(setB); billingProvider().then(setProvider); }, 6000);
