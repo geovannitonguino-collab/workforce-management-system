@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { PRIVACY, TERMS, Lang, LegalDoc } from '@/lib/legal';
+import { PRIVACY, REFUNDS, TERMS, Lang, LegalDoc } from '@/lib/legal';
 import geovannixLogo from '@/assets/geovannix-logo.png';
 
 export function LegalDocView({ doc }: { doc: LegalDoc }) {
@@ -22,9 +22,9 @@ export function LegalDocView({ doc }: { doc: LegalDoc }) {
   );
 }
 
-export default function Legal({ kind }: { kind: 'terms' | 'privacy' }) {
+export default function Legal({ kind }: { kind: 'terms' | 'privacy' | 'refunds' }) {
   const [lang, setLang] = useState<Lang>(navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en');
-  const doc = (kind === 'terms' ? TERMS : PRIVACY)[lang];
+  const doc = (kind === 'terms' ? TERMS : kind === 'refunds' ? REFUNDS : PRIVACY)[lang];
 
   return (
     <div className="min-h-screen bg-background">
@@ -45,6 +45,7 @@ export default function Legal({ kind }: { kind: 'terms' | 'privacy' }) {
         <nav className="flex gap-4 text-sm border-t border-border pt-4">
           <Link className="text-primary underline" to="/terms">{TERMS[lang].title}</Link>
           <Link className="text-primary underline" to="/privacy">{PRIVACY[lang].title}</Link>
+          <Link className="text-primary underline" to="/refunds">{REFUNDS[lang].title}</Link>
         </nav>
       </main>
     </div>

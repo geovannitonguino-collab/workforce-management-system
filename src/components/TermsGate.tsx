@@ -29,6 +29,7 @@ export default function TermsGate({ onAccepted, onSignOut }: { onAccepted: () =>
       <div className="flex gap-4 text-sm">
         <Link className="text-primary underline" to="/terms" target="_blank">Términos / Terms</Link>
         <Link className="text-primary underline" to="/privacy" target="_blank">Privacidad / Privacy</Link>
+        <Link className="text-primary underline" to="/refunds" target="_blank">Reembolsos / Refunds</Link>
       </div>
       <label className="flex items-start gap-2 text-sm cursor-pointer">
         <Checkbox checked={checked} onCheckedChange={v => setChecked(v === true)} className="mt-0.5" />

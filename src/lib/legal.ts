@@ -1,5 +1,5 @@
 /** Versión vigente. Súbela cuando cambie el texto: todos tendrán que volver a aceptar. */
-export const TERMS_VERSION = '2026-10-28';
+export const TERMS_VERSION = '2026-12-29';
 export const CONTACT_EMAIL = 'contacto@geovannix.com';
 
 /**
@@ -7,14 +7,22 @@ export const CONTACT_EMAIL = 'contacto@geovannix.com';
  * [COMPLETAR ...] tal cual. Al completar cualquiera de estos valores, sube TERMS_VERSION para que todos acepten de nuevo.
  */
 export const LEGAL_CONFIG: {
+  /** Nombre legal completo de la persona natural que presta el servicio bajo el nombre comercial Geovannix. */
+  providerName: string | null;
   /** País y jurisdicción de la entidad que presta el servicio, en cada idioma. */
   governingLaw: { es: string | null; en: string | null };
   /** Región donde se alojan los datos (Supabase y Vercel), en cada idioma. */
   hostingRegion: { es: string | null; en: string | null };
 } = {
-  governingLaw: { es: null, en: null },
+  providerName: null,
+  governingLaw: { es: 'República de Colombia, ante sus jueces competentes', en: 'the Republic of Colombia, before its competent courts' },
   hostingRegion: { es: null, en: null },
 };
+
+const PROVIDER_ES = `Geovannix, nombre comercial de ${LEGAL_CONFIG.providerName ?? '[COMPLETAR: nombre completo]'}, persona natural domiciliada en Colombia`;
+const PROVIDER_EN = `Geovannix, the trade name of ${LEGAL_CONFIG.providerName ?? '[COMPLETE: full name]'}, an individual based in Colombia`;
+/** Precio vigente (el mismo configurado en Paddle). */
+const PRICE = { base: 79, seat: 6, trialDays: 14, graceDays: 7 };
 
 export type Lang = 'es' | 'en';
 export interface LegalSection { title: string; body: string[] }
@@ -23,8 +31,8 @@ export interface LegalDoc { title: string; updated: string; intro: string; secti
 export const TERMS: Record<Lang, LegalDoc> = {
   es: {
     title: 'Términos de Servicio',
-    updated: 'Última actualización: 28 de octubre de 2026',
-    intro: 'Estos Términos regulan el uso de Trackly, el servicio de gestión de personal (control de horas, permisos y estimación de nómina) ofrecido por Geovannix ("nosotros"). Al iniciar sesión y aceptar, tú y la organización a la que perteneces quedan sujetos a ellos.',
+    updated: 'Última actualización: 29 de diciembre de 2026',
+    intro: `Estos Términos regulan el uso de Trackly, el servicio de gestión de personal (control de horas, permisos y estimación de nómina) ofrecido por ${PROVIDER_ES} ("nosotros"). Al iniciar sesión y aceptar, tú y la organización a la que perteneces quedan sujetos a ellos.`,
     sections: [
       { title: '1. El servicio', body: [
         'Trackly permite a una organización registrar horas trabajadas, gestionar solicitudes de permiso y vacaciones, corregir registros de tiempo con aprobación y obtener estimaciones de nómina.',
@@ -46,8 +54,14 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'Los datos que cargas siguen siendo tuyos (de tu organización). Nos autorizas a tratarlos únicamente para prestar el servicio, según la Política de Privacidad.',
         'Puedes pedirnos exportar o eliminar los datos de tu organización escribiendo a ' + CONTACT_EMAIL + '. Algunos registros pueden conservarse por el tiempo que la ley exija.',
       ] },
-      { title: '6. Precio y facturación', body: [
-        'Las condiciones comerciales (precio, moneda, periodo de facturación) se acuerdan por separado antes de contratar. Si cambian, te avisaremos con antelación razonable.',
+      { title: '6. Precio, cobro y cancelación', body: [
+        `Precio: ${PRICE.base} USD al mes por organización, más ${PRICE.seat} USD al mes por cada persona registrada en la cuenta. Los impuestos que correspondan según el país del cliente están incluidos en ese precio. Cada organización nueva tiene ${PRICE.trialDays} días de prueba gratuita, sin tarjeta.`,
+        'El cobro es mensual y por adelantado. Si durante el mes cambia el número de personas, el ajuste se refleja en el siguiente cobro, sin cobros parciales en el momento.',
+        'Nuestro proceso de compra lo realiza nuestro revendedor en línea Paddle.com. Paddle.com es el comerciante registrado (Merchant of Record) de todos nuestros pedidos: emite la factura, cobra los impuestos que correspondan y atiende las consultas sobre el cobro y las devoluciones. Al pagar también aceptas los términos para compradores de Paddle (paddle.com/legal/checkout-buyer-terms). Algunas organizaciones pueden contratar por acuerdo y factura aparte; en ese caso aplican las condiciones de ese acuerdo.',
+        'Puedes cancelar en cualquier momento desde "Administrar pago". La cancelación aplica al final del mes ya pagado: hasta esa fecha conservas el acceso y después no se vuelve a cobrar.',
+        `Si un pago falla, tienes ${PRICE.graceDays} días para actualizar la tarjeta. Pasado ese plazo la cuenta queda como plan vencido: las personas siguen registrando horas y pidiendo permisos, pero no se pueden agregar personas nuevas hasta que se pague.`,
+        'Si cambiamos el precio, te avisaremos con al menos 30 días de anticipación; el nuevo precio aplica desde el siguiente cobro después de ese aviso.',
+        'Reembolsos: consulta la Política de Reembolsos (trackly.geovannix.com/refunds).',
       ] },
       { title: '7. Disponibilidad y copias de seguridad', body: [
         'Trabajamos para que el servicio esté disponible, pero no garantizamos que funcione sin interrupciones ni errores. Puede haber mantenimiento o fallas de proveedores externos.',
@@ -63,15 +77,15 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'Podemos actualizar estos Términos. Cuando el cambio sea relevante, tendrás que aceptar la nueva versión para seguir usando el servicio.',
       ] },
       { title: '11. Ley aplicable', body: [
-        `Estos Términos se rigen por las leyes del país donde esté constituida la entidad que presta el servicio: ${LEGAL_CONFIG.governingLaw.es ?? '[COMPLETAR: país y jurisdicción]'}. Los derechos irrenunciables que tengas como consumidor o titular de datos según la ley de tu país no se ven afectados.`,
+        `Estos Términos se rigen por las leyes de la ${LEGAL_CONFIG.governingLaw.es ?? '[COMPLETAR: país y jurisdicción]'}. Los derechos irrenunciables que tengas como consumidor o titular de datos según la ley de tu país no se ven afectados.`,
       ] },
       { title: '12. Contacto', body: ['Escríbenos a ' + CONTACT_EMAIL + '.'] },
     ],
   },
   en: {
     title: 'Terms of Service',
-    updated: 'Last updated: October 28, 2026',
-    intro: 'These Terms govern the use of Trackly, the workforce management service (time tracking, leave and payroll estimates) provided by Geovannix ("we"). By signing in and accepting, you and the organization you belong to are bound by them.',
+    updated: 'Last updated: December 29, 2026',
+    intro: `These Terms govern the use of Trackly, the workforce management service (time tracking, leave and payroll estimates) provided by ${PROVIDER_EN} ("we"). By signing in and accepting, you and the organization you belong to are bound by them.`,
     sections: [
       { title: '1. The service', body: [
         'Trackly lets an organization record hours worked, manage leave and vacation requests, correct time records through an approval flow and obtain payroll estimates.',
@@ -93,8 +107,14 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'The data you upload remains yours (your organization\'s). You authorize us to process it only to provide the service, as described in the Privacy Policy.',
         'You can ask us to export or delete your organization\'s data by writing to ' + CONTACT_EMAIL + '. Some records may be kept for as long as the law requires.',
       ] },
-      { title: '6. Pricing and billing', body: [
-        'Commercial terms (price, currency, billing period) are agreed separately before you subscribe. If they change, we will give reasonable advance notice.',
+      { title: '6. Pricing, billing and cancellation', body: [
+        `Price: ${PRICE.base} USD per month per organization, plus ${PRICE.seat} USD per month for each person registered in the account. Any taxes due in the customer's country are included in that price. Each new organization gets a ${PRICE.trialDays}-day free trial, with no card required.`,
+        'Billing is monthly and in advance. If the number of people changes during the month, the change is reflected in the next charge, with no partial charges at that moment.',
+        'Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders: it issues the invoice, collects any applicable taxes and handles billing and refund inquiries. By paying you also accept Paddle\'s buyer terms (paddle.com/legal/checkout-buyer-terms). Some organizations may contract under a separate agreement and invoice; in that case the terms of that agreement apply.',
+        'You can cancel at any time from "Manage billing". Cancellation takes effect at the end of the month already paid: you keep access until then and are not charged again.',
+        `If a payment fails, you have ${PRICE.graceDays} days to update your card. After that the account is treated as an expired plan: people can still record hours and request leave, but no new people can be added until payment is made.`,
+        'If we change the price, we will notify you at least 30 days in advance; the new price applies from the next charge after that notice.',
+        'Refunds: see the Refund Policy (trackly.geovannix.com/refunds).',
       ] },
       { title: '7. Availability and backups', body: [
         'We work to keep the service available but do not guarantee uninterrupted or error-free operation. There may be maintenance or third-party provider outages.',
@@ -110,7 +130,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'We may update these Terms. When a change is material, you will need to accept the new version to keep using the service.',
       ] },
       { title: '11. Governing law', body: [
-        `These Terms are governed by the laws of the country where the providing entity is incorporated: ${LEGAL_CONFIG.governingLaw.en ?? '[COMPLETE: country and jurisdiction]'}. Non-waivable rights you hold as a consumer or data subject under your country's law are unaffected.`,
+        `These Terms are governed by the laws of ${LEGAL_CONFIG.governingLaw.en ?? '[COMPLETE: country and jurisdiction]'}. Non-waivable rights you hold as a consumer or data subject under your country's law are unaffected.`,
       ] },
       { title: '12. Contact', body: ['Write to us at ' + CONTACT_EMAIL + '.'] },
     ],
@@ -120,7 +140,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
 export const PRIVACY: Record<Lang, LegalDoc> = {
   es: {
     title: 'Política de Privacidad',
-    updated: 'Última actualización: 28 de octubre de 2026',
+    updated: 'Última actualización: 29 de diciembre de 2026',
     intro: 'Explicamos qué datos trata Trackly, para qué, con quién se comparten y cómo ejercer tus derechos. El servicio se ofrece en América (de Norte a Sur), por lo que esta política busca cubrir los principios comunes de las leyes de protección de datos de la región (por ejemplo, Colombia, México, Brasil, Argentina, Chile, Perú, Canadá y las leyes estatales de EE. UU.).',
     sections: [
       { title: '1. Quién es responsable', body: [
@@ -139,7 +159,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         'No vendemos datos personales ni los usamos para publicidad ni para perfilar a las personas.',
       ] },
       { title: '4. Con quién los compartimos', body: [
-        `Usamos proveedores de infraestructura que tratan datos por nuestra cuenta: Supabase (base de datos, autenticación y almacenamiento de archivos) y Vercel (alojamiento de la aplicación). Región de alojamiento: ${LEGAL_CONFIG.hostingRegion.es ?? '[COMPLETAR: región de Supabase/Vercel]'}.`,
+        `Usamos proveedores de infraestructura que tratan datos por nuestra cuenta: Supabase (base de datos, autenticación y almacenamiento de archivos) y Vercel (alojamiento de la aplicación). Los pagos con tarjeta los procesa Paddle.com como comerciante registrado: los datos de la tarjeta los recibe y guarda Paddle, nunca Trackly; nosotros solo recibimos el estado de la suscripción y el correo de facturación. Región de alojamiento: ${LEGAL_CONFIG.hostingRegion.es ?? '[COMPLETAR: región de Supabase/Vercel]'}.`,
         'Los datos de una organización no son visibles para otras. Podemos divulgar datos si una autoridad competente lo exige conforme a la ley.',
       ] },
       { title: '5. Transferencias internacionales', body: [
@@ -158,12 +178,12 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       ] },
       { title: '9. Menores', body: ['El servicio está dirigido a personal en edad laboral. No lo ofrecemos a menores de edad que no puedan trabajar legalmente.'] },
       { title: '10. Cambios', body: ['Podemos actualizar esta política. Si el cambio es relevante, te pediremos aceptar la nueva versión.'] },
-      { title: '11. Contacto', body: ['Responsable del contacto de privacidad: Geovannix, ' + CONTACT_EMAIL + '.'] },
+      { title: '11. Contacto', body: [`Responsable del contacto de privacidad: ${PROVIDER_ES}, ${CONTACT_EMAIL}.`] },
     ],
   },
   en: {
     title: 'Privacy Policy',
-    updated: 'Last updated: October 28, 2026',
+    updated: 'Last updated: December 29, 2026',
     intro: 'This explains what data Trackly processes, why, who it is shared with and how to exercise your rights. The service is offered across the Americas (North to South), so this policy aims to cover the common principles of the region\'s data protection laws (for example Colombia, Mexico, Brazil, Argentina, Chile, Peru, Canada and US state laws).',
     sections: [
       { title: '1. Who is responsible', body: [
@@ -182,7 +202,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         'We do not sell personal data nor use it for advertising or profiling people.',
       ] },
       { title: '4. Who we share it with', body: [
-        `We use infrastructure providers that process data on our behalf: Supabase (database, authentication and file storage) and Vercel (application hosting). Hosting region: ${LEGAL_CONFIG.hostingRegion.en ?? '[COMPLETE: Supabase/Vercel region]'}.`,
+        `We use infrastructure providers that process data on our behalf: Supabase (database, authentication and file storage) and Vercel (application hosting). Card payments are processed by Paddle.com as Merchant of Record: card details are received and stored by Paddle, never by Trackly; we only receive the subscription status and the billing email. Hosting region: ${LEGAL_CONFIG.hostingRegion.en ?? '[COMPLETE: Supabase/Vercel region]'}.`,
         'One organization\'s data is not visible to others. We may disclose data if a competent authority requires it by law.',
       ] },
       { title: '5. International transfers', body: [
@@ -201,7 +221,52 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       ] },
       { title: '9. Minors', body: ['The service is aimed at working-age staff. We do not offer it to minors who cannot legally work.'] },
       { title: '10. Changes', body: ['We may update this policy. If the change is material, we will ask you to accept the new version.'] },
-      { title: '11. Contact', body: ['Privacy contact: Geovannix, ' + CONTACT_EMAIL + '.'] },
+      { title: '11. Contact', body: [`Privacy contact: ${PROVIDER_EN}, ${CONTACT_EMAIL}.`] },
+    ],
+  },
+};
+
+export const REFUNDS: Record<Lang, LegalDoc> = {
+  es: {
+    title: 'Política de Reembolsos',
+    updated: 'Última actualización: 29 de diciembre de 2026',
+    intro: `Esta política aplica a las suscripciones de Trackly pagadas con tarjeta a través de Paddle.com, nuestro revendedor y comerciante registrado. Trackly es ofrecido por ${PROVIDER_ES}.`,
+    sections: [
+      { title: '1. Prueba gratuita antes de pagar', body: [
+        `Cada organización nueva tiene ${PRICE.trialDays} días de prueba gratuita, sin tarjeta, para comprobar que Trackly le sirve antes del primer cobro.`,
+      ] },
+      { title: '2. Sin reembolso por meses ya cobrados', body: [
+        'La suscripción se cobra mes a mes por adelantado. No reembolsamos los meses ya cobrados, ni total ni parcialmente, incluido el mes en curso cuando se cancela.',
+        'Puedes cancelar en cualquier momento desde "Administrar pago": conservas el acceso hasta el final del mes pagado y no se vuelve a cobrar.',
+      ] },
+      { title: '3. Excepciones', body: [
+        'Revisaremos y, si corresponde, devolveremos el dinero en caso de un cobro duplicado o un cobro hecho por error nuestro.',
+        'Esta política no limita los derechos irrenunciables que la ley de tu país te reconozca como consumidor.',
+      ] },
+      { title: '4. Cómo solicitarlo', body: [
+        'Escribe a ' + CONTACT_EMAIL + ' con el nombre de tu organización y el correo de facturación. También puedes usar el enlace de ayuda del recibo de Paddle; los reembolsos aprobados los procesa Paddle al mismo medio de pago.',
+      ] },
+    ],
+  },
+  en: {
+    title: 'Refund Policy',
+    updated: 'Last updated: December 29, 2026',
+    intro: `This policy applies to Trackly subscriptions paid by card through Paddle.com, our reseller and Merchant of Record. Trackly is provided by ${PROVIDER_EN}.`,
+    sections: [
+      { title: '1. Free trial before paying', body: [
+        `Every new organization gets a ${PRICE.trialDays}-day free trial, with no card required, to check that Trackly works for it before the first charge.`,
+      ] },
+      { title: '2. No refunds for months already charged', body: [
+        'The subscription is charged monthly in advance. We do not refund months already charged, in full or in part, including the current month when you cancel.',
+        'You can cancel at any time from "Manage billing": you keep access until the end of the paid month and are not charged again.',
+      ] },
+      { title: '3. Exceptions', body: [
+        'We will review and, where appropriate, refund a duplicate charge or a charge made in error on our side.',
+        'This policy does not limit any non-waivable consumer rights you have under the law of your country.',
+      ] },
+      { title: '4. How to ask', body: [
+        'Write to ' + CONTACT_EMAIL + ' with your organization name and billing email. You can also use the help link on your Paddle receipt; approved refunds are processed by Paddle to the original payment method.',
+      ] },
     ],
   },
 };
