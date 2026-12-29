@@ -37,7 +37,7 @@ export async function POST(request: Request): Promise<Response> {
       console.warn(`paddle webhook ${event.event_type}: no company found for this subscription`);
       return json(200, { received: true, ignored: true });
     }
-    const { error } = await db.rpc('billing_apply_event', {
+    const { data: applied, error } = await db.rpc('billing_apply_event', {
       p_provider: 'paddle', p_event_id: event.event_id, p_event_type: event.event_type, p_org: org,
       p_customer: sub.customer_id, p_subscription: sub.id, p_status: sub.status,
       // a canceled subscription has no billing period: access ends when it was canceled, not on the old renewal date
@@ -45,7 +45,7 @@ export async function POST(request: Request): Promise<Response> {
       p_canceled_at: sub.canceled_at ?? null,
     });
     if (error) throw new Error(`apply failed: ${error.message}`);
-    console.info(`paddle webhook ${event.event_type} applied (status ${sub.status})`);
+    console.info(`paddle webhook ${event.event_type} ${applied === false ? 'already applied before, skipped' : 'applied'} (status ${sub.status}, company ${org})`);
   } catch (e) {
     console.error(`paddle webhook ${event.event_type} failed: ${e instanceof Error ? e.message.slice(0, 200) : 'unknown'}`);
     return json(500, { error: 'processing_failed' });
