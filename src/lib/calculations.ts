@@ -1,4 +1,5 @@
 import { TimeEntry, DailyTimeSummary, Employee, LeaveBalance, LeaveRequest, PayrollSummary } from '@/types/workforce';
+import { currentLocale } from '@/i18n';
 
 export function round4(n: number): number { return Math.round(n * 10000) / 10000; }
 export function minutesToHours(minutes: number): number { return round4(minutes / 60); }
@@ -66,15 +67,15 @@ export function parseLocalDate(iso: string): Date {
 }
 
 export function formatDate(iso: string): string {
-  return parseLocalDate(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return parseLocalDate(iso).toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return new Date(iso).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit', hour12: true });
 }
 
 export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+  return new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: 'USD' }).format(amount);
 }
 
 export function formatHours(hours: number): string {

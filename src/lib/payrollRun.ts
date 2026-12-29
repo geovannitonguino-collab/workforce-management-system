@@ -1,6 +1,7 @@
 import { Employee, LeaveRequest, TimeEntry } from '@/types/workforce';
 import { ContractRecord, LeaveInput, PayAdjustment, PayrollResult, Period } from '@/types/contract';
 import { calculatePay } from '@/lib/payrollEngine';
+import { currentLocale } from '@/i18n';
 
 export interface PayAdjustmentRecord extends PayAdjustment { id: string; employeeId: string; createdBy?: string }
 
@@ -58,7 +59,7 @@ export function runPayroll(args: {
 
 export function formatMoney(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'USD' }).format(amount);
+    return new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: currency || 'USD' }).format(amount);
   } catch {
     return `${amount.toFixed(2)} ${currency}`;
   }

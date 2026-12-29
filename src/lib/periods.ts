@@ -1,5 +1,6 @@
 import { Period } from '@/types/contract';
 import { addDays, daysInMonth, weekdayOf } from '@/lib/payrollEngine';
+import { currentLocale } from '@/i18n';
 
 export type PeriodKind = 'week' | 'biweekly' | 'semimonthly' | 'month' | 'custom';
 
@@ -46,6 +47,6 @@ export function shiftPeriod(kind: PeriodKind, p: Period, dir: 1 | -1): Period {
 }
 
 export function periodLabel(p: Period): string {
-  const f = (s: string) => new Date(s + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const f = (s: string) => new Date(s + 'T00:00:00Z').toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   return p.from === p.to ? f(p.from) : `${f(p.from)} – ${f(p.to)}`;
 }
