@@ -14,9 +14,12 @@ export const LEGAL_CONFIG: {
   /** Región donde se alojan los datos (Supabase y Vercel), en cada idioma. */
   hostingRegion: { es: string | null; en: string | null };
 } = {
-  providerName: null,
+  providerName: 'Geovanni Tonguino',
   governingLaw: { es: 'República de Colombia, ante sus jueces competentes', en: 'the Republic of Colombia, before its competent courts' },
-  hostingRegion: { es: null, en: null },
+  hostingRegion: {
+    es: 'Estados Unidos, región este (Virginia del Norte) para la base de datos, los archivos y las funciones del servidor; la página se entrega desde la red global de Vercel',
+    en: 'United States, East region (North Virginia) for the database, files and server functions; the web page is delivered from Vercel\'s global network',
+  },
 };
 
 const PROVIDER_ES = `Geovannix, nombre comercial de ${LEGAL_CONFIG.providerName ?? '[COMPLETAR: nombre completo]'}, persona natural domiciliada en Colombia`;
