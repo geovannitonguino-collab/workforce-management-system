@@ -13,6 +13,7 @@ import PayrollEstimate from '@/components/PayrollEstimate';
 import LeaveHistory from '@/components/LeaveHistory';
 import TimeCorrections from '@/components/TimeCorrections';
 import LeaveAnalytics from '@/components/LeaveAnalytics';
+import MyShifts from '@/components/MyShifts';
 import { User, Briefcase, Mail, CalendarDays } from 'lucide-react';
 import { useT } from '@/i18n';
 import { perUnitName } from '@/i18n/labels';
@@ -74,6 +75,7 @@ export default function EmployeeDashboard({ employee: baseEmployee, onEmployeeUp
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-6">
+          <MyShifts employeeId={employee.id} />
           {clocks && <TimeClock employeeId={employee.id} onUpdate={refresh} />}
           <LeaveRequestForm employee={employee} onSubmit={refresh} />
           <TimeCorrections key={`corr-${refreshKey}`} employee={employee} />

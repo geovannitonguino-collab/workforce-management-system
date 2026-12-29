@@ -31,6 +31,8 @@ const RULES: [RegExp, MessageKey][] = [
   [/director email is not valid/i, 'err.directorEmail'],
   [/director name must have/i, 'err.directorName'],
   [/does not belong to this organization/i, 'err.otherOrg'],
+  [/shifts_no_overlap|exclusion constraint/i, 'err.shiftOverlap'],
+  [/shifts: person is not active/i, 'err.shiftInactive'],
   [/entry not found, already voided/i, 'err.entryGone'],
   [/invalid ip address/i, 'err.invalidIp'],
   [/invalid email/i, 'err.invalidEmail'],

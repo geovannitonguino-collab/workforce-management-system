@@ -70,11 +70,12 @@ export interface LeaveRequest {
   createdAt: string;
 }
 
-export type NotificationLink = 'leave-history' | 'time-corrections' | 'estimated-pay';
+export type NotificationLink = 'leave-history' | 'time-corrections' | 'estimated-pay' | 'schedule';
 
 export interface AppNotification {
   id: string;
-  type: 'leave.approved' | 'leave.rejected' | 'correction.approved' | 'correction.rejected' | 'payment.paid' | 'payment.unmarked';
+  type: 'leave.approved' | 'leave.rejected' | 'correction.approved' | 'correction.rejected' | 'payment.paid' | 'payment.unmarked'
+    | 'shift.published' | 'shift.changed' | 'shift.canceled';
   title: string;
   body?: string;
   link?: NotificationLink;

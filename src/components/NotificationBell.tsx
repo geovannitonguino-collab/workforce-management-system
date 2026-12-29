@@ -4,7 +4,7 @@ import { getNotifications, markAllNotificationsRead, markNotificationRead } from
 import { formatDate, formatTime } from '@/lib/calculations';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { AlertTriangle, Bell, CheckCheck, CheckCircle2, XCircle } from 'lucide-react';
+import { AlertTriangle, Bell, CalendarClock, CheckCheck, CheckCircle2, XCircle } from 'lucide-react';
 import { useT } from '@/i18n';
 import { notificationTitle } from '@/i18n/labels';
 
@@ -74,7 +74,9 @@ export default function NotificationBell({ onOpenLink }: Props) {
           ) : items.map(n => {
             const icon = n.type.endsWith('.approved') || n.type === 'payment.paid'
               ? <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-success" />
-              : n.type === 'payment.unmarked'
+              : n.type === 'shift.published' || n.type === 'shift.changed'
+                ? <CalendarClock className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
+              : n.type === 'payment.unmarked' || n.type === 'shift.canceled'
                 ? <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-warning" />
                 : <XCircle className="h-4 w-4 mt-0.5 shrink-0 text-destructive" />;
             return (

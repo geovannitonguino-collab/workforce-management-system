@@ -11,8 +11,9 @@ import bell from './bell';
 import billing from './billing';
 import mfa from './mfa';
 import provider from './provider';
+import shifts from './shifts';
 
-const groups = [common, errors, auth, shell, labels, employee, admin, contract, payroll, bell, billing, mfa, provider] as const;
+const groups = [common, errors, auth, shell, labels, employee, admin, contract, payroll, bell, billing, mfa, provider, shifts] as const;
 
 type Group = (typeof groups)[number];
 type Keys<G> = G extends { en: Record<infer K, string> } ? K : never;
