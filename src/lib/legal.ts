@@ -17,8 +17,8 @@ export const LEGAL_CONFIG: {
   providerName: 'Geovanni Tonguino',
   governingLaw: { es: 'República de Colombia, ante sus jueces competentes', en: 'the Republic of Colombia, before its competent courts' },
   hostingRegion: {
-    es: 'Estados Unidos, región este (Virginia del Norte) para la base de datos, los archivos y las funciones del servidor; la página se entrega desde la red global de Vercel',
-    en: 'United States, East region (North Virginia) for the database, files and server functions; the web page is delivered from Vercel\'s global network',
+    es: 'Estados Unidos: la base de datos y los archivos en la región oeste (Oregón) y las funciones del servidor en la región este (Washington D. C.); la página se entrega desde la red global de Vercel',
+    en: 'United States: the database and files in the West region (Oregon) and the server functions in the East region (Washington, D.C.); the web page is delivered from Vercel\'s global network',
   },
 };
 
