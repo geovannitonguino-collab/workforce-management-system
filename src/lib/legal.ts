@@ -66,8 +66,8 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'Si cambiamos el precio, te avisaremos con al menos 30 días de anticipación; el nuevo precio aplica desde el siguiente cobro después de ese aviso.',
         'Reembolsos: consulta la Política de Reembolsos (trackly.geovannix.com/refunds).',
       ] },
-      { title: '7. Disponibilidad y copias de seguridad', body: [
-        'Trabajamos para que el servicio esté disponible, pero no garantizamos que funcione sin interrupciones ni errores. Puede haber mantenimiento o fallas de proveedores externos.',
+      { title: '7. Disponibilidad', body: [
+        'Procuramos que el servicio esté disponible, pero no garantizamos que funcione siempre ni sin errores. Puede detenerse por mantenimiento o por fallas de los proveedores que usamos.',
       ] },
       { title: '8. Limitación de responsabilidad', body: [
         'En la medida que la ley lo permita, no somos responsables por daños indirectos, lucro cesante, ni por decisiones de pago o contratación tomadas con base en las estimaciones del servicio.',
@@ -119,8 +119,8 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'If we change the price, we will notify you at least 30 days in advance; the new price applies from the next charge after that notice.',
         'Refunds: see the Refund Policy (trackly.geovannix.com/refunds).',
       ] },
-      { title: '7. Availability and backups', body: [
-        'We work to keep the service available but do not guarantee uninterrupted or error-free operation. There may be maintenance or third-party provider outages.',
+      { title: '7. Availability', body: [
+        'We try to keep the service available, but we do not guarantee it will always work or be free of errors. It may stop for maintenance or because a provider we rely on has an outage.',
       ] },
       { title: '8. Limitation of liability', body: [
         'To the extent permitted by law, we are not liable for indirect damages, lost profits, or for payment or hiring decisions made on the basis of the service\'s estimates.',
@@ -144,21 +144,21 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
   es: {
     title: 'Política de Privacidad',
     updated: 'Última actualización: 29 de diciembre de 2026',
-    intro: 'Explicamos qué datos trata Trackly, para qué, con quién se comparten y cómo ejercer tus derechos. El servicio se ofrece en América (de Norte a Sur), por lo que esta política busca cubrir los principios comunes de las leyes de protección de datos de la región (por ejemplo, Colombia, México, Brasil, Argentina, Chile, Perú, Canadá y las leyes estatales de EE. UU.).',
+    intro: 'Aquí explicamos qué datos guarda Trackly, para qué los usa, con quién los comparte y cómo puedes ejercer tus derechos sobre ellos. Trackly se ofrece en todo el continente americano, así que esta política sigue los principios que tienen en común las leyes de protección de datos de la región, como las de Colombia, México, Brasil, Argentina, Chile, Perú, Canadá y las leyes estatales de EE. UU.',
     sections: [
       { title: '1. Quién es responsable', body: [
-        'Tu empleador (la organización) decide qué datos de su personal se registran y para qué: es el responsable del tratamiento. Geovannix actúa como encargado/procesador: trata esos datos por cuenta de la organización para prestar Trackly.',
+        'Tu empleador (la organización) decide qué datos de su personal se registran y para qué: es el responsable del tratamiento. Geovannix es el encargado del tratamiento: usa esos datos por cuenta de la organización y solo para prestar Trackly.',
         'Geovannix es responsable directo de los datos de cuenta y de seguridad del servicio (inicio de sesión, registros técnicos). Contacto: ' + CONTACT_EMAIL + '.',
       ] },
       { title: '2. Qué datos tratamos', body: [
-        'Cuenta y perfil: nombre, correo, cargo/departamento, fecha de ingreso, rol (empleado o administrador).',
+        'Cuenta y perfil: nombre, correo, cargo o departamento, fecha de ingreso y rol (empleado o administrador).',
         'Datos laborales: registros de entrada y salida, almuerzos y pausas, solicitudes de permiso o vacaciones, tarifa por hora y estimaciones de nómina.',
         'Datos sensibles de salud: constancias médicas (PDF) que el empleado sube para justificar incapacidades. Se almacenan en un espacio privado y solo las ven el propio empleado y el administrador de su organización.',
         'Bitácora de auditoría: quién creó, cambió o aprobó qué y cuándo (por ejemplo, correcciones de tiempo o cambios de rol y tarifa).',
         'Datos técnicos mínimos para el funcionamiento y la seguridad (sesión, dirección IP y registros del proveedor de infraestructura).',
       ] },
       { title: '3. Para qué los usamos y base jurídica', body: [
-        'Para prestar el servicio (registrar horas, gestionar permisos, calcular estimaciones), para la seguridad y la prevención de fraude, y para cumplir obligaciones legales. La base jurídica depende de tu país: ejecución de la relación laboral/contractual, interés legítimo de la organización, cumplimiento legal y, para datos de salud, tu autorización explícita al subir la constancia.',
+        'Para prestar el servicio (registrar horas, gestionar permisos, calcular estimaciones), para la seguridad y la prevención de fraude, y para cumplir obligaciones legales. La base jurídica depende de tu país: la relación laboral o el contrato, interés legítimo de la organización, cumplimiento legal y, para datos de salud, tu autorización explícita al subir la constancia.',
         'No vendemos datos personales ni los usamos para publicidad ni para perfilar a las personas.',
       ] },
       { title: '4. Con quién los compartimos', body: [
@@ -169,7 +169,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         'Los proveedores pueden almacenar o tratar datos fuera de tu país. Cuando esto ocurra, exigimos garantías contractuales y técnicas razonables y, donde tu ley lo requiera, la organización debe contar con la base legal para la transferencia.',
       ] },
       { title: '6. Cuánto tiempo los conservamos', body: [
-        'Mientras la organización use el servicio y, después, solo el tiempo que la ley laboral o contable aplicable obligue. Al terminar el contrato, los datos se eliminan o devuelven a la organización según los Términos. Las copias de seguridad se renuevan en ciclos limitados.',
+        'Mientras la organización use el servicio y, después, solo el tiempo que la ley laboral o contable aplicable obligue. Al terminar el contrato, los datos se eliminan o devuelven a la organización según los Términos. Las copias de seguridad se van reemplazando por otras más recientes, así que los datos borrados no permanecen en ellas indefinidamente.',
       ] },
       { title: '7. Cómo los protegemos', body: [
         'Conexión cifrada (HTTPS), autenticación individual, aislamiento por organización y por empleado a nivel de base de datos, archivos médicos en almacenamiento privado con enlaces temporales, registros de tiempo que no se editan ni borran (las correcciones los anulan y quedan auditadas) y bitácora de auditoría.',
@@ -177,7 +177,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       ] },
       { title: '8. Tus derechos', body: [
         'Según tu país, puedes solicitar acceso, rectificación, actualización, eliminación, oposición, portabilidad, limitación o revocar tu autorización. Para ejercerlos escribe a ' + CONTACT_EMAIL + ' indicando tu organización; si la solicitud corresponde a tu empleador, la trasladaremos o te indicaremos cómo dirigirla.',
-        'Puedes reclamar ante la autoridad de protección de datos de tu país (por ejemplo, la SIC en Colombia, el INAI/autoridad competente en México, la ANPD en Brasil o la AAIP en Argentina).',
+        'Puedes reclamar ante la autoridad de protección de datos de tu país (por ejemplo, la SIC en Colombia, la autoridad competente en México, la ANPD en Brasil o la AAIP en Argentina).',
       ] },
       { title: '9. Menores', body: ['El servicio está dirigido a personal en edad laboral. No lo ofrecemos a menores de edad que no puedan trabajar legalmente.'] },
       { title: '10. Cambios', body: ['Podemos actualizar esta política. Si el cambio es relevante, te pediremos aceptar la nueva versión.'] },
@@ -187,21 +187,21 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
   en: {
     title: 'Privacy Policy',
     updated: 'Last updated: December 29, 2026',
-    intro: 'This explains what data Trackly processes, why, who it is shared with and how to exercise your rights. The service is offered across the Americas (North to South), so this policy aims to cover the common principles of the region\'s data protection laws (for example Colombia, Mexico, Brazil, Argentina, Chile, Peru, Canada and US state laws).',
+    intro: 'This page explains what data Trackly keeps, what it is used for, who it is shared with and how you can exercise your rights over it. Trackly is offered across the Americas, so this policy follows the principles shared by the region\'s data protection laws, such as those of Colombia, Mexico, Brazil, Argentina, Chile, Peru, Canada and US state laws.',
     sections: [
       { title: '1. Who is responsible', body: [
-        'Your employer (the organization) decides which staff data is recorded and why: it is the controller. Geovannix acts as processor: it processes that data on the organization\'s behalf to provide Trackly.',
+        'Your employer (the organization) decides which staff data is recorded and why: it is the controller. Geovannix is the processor: it uses that data on the organization\'s behalf and only to provide Trackly.',
         'Geovannix is directly responsible for account data and the service\'s security (sign-in, technical logs). Contact: ' + CONTACT_EMAIL + '.',
       ] },
       { title: '2. Data we process', body: [
-        'Account and profile: name, email, job title/department, hire date, role (employee or administrator).',
-        'Work data: clock-in/out records, lunches and breaks, leave or vacation requests, hourly rate and payroll estimates.',
+        'Account and profile: name, email, job title or department, hire date and role (employee or administrator).',
+        'Work data: clock-in and clock-out records, lunches and breaks, leave or vacation requests, hourly rate and payroll estimates.',
         'Sensitive health data: medical certificates (PDF) uploaded by employees to justify sick leave. They are stored in private storage and are visible only to the employee and their organization\'s administrator.',
         'Audit log: who created, changed or approved what and when (for example time corrections or role and rate changes).',
         'Minimal technical data for operation and security (session, IP address and infrastructure provider logs).',
       ] },
       { title: '3. Purposes and legal basis', body: [
-        'To provide the service (record hours, manage leave, compute estimates), for security and fraud prevention, and to meet legal obligations. The legal basis depends on your country: performance of the employment/contract relationship, the organization\'s legitimate interest, legal compliance and, for health data, your explicit authorization when uploading the certificate.',
+        'To provide the service (record hours, manage leave, compute estimates), for security and fraud prevention, and to meet legal obligations. The legal basis depends on your country: the employment relationship or contract, the organization\'s legitimate interest, legal compliance and, for health data, your explicit authorization when uploading the certificate.',
         'We do not sell personal data nor use it for advertising or profiling people.',
       ] },
       { title: '4. Who we share it with', body: [
@@ -212,7 +212,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         'Providers may store or process data outside your country. When this happens we require reasonable contractual and technical safeguards and, where your law requires it, the organization must have the legal basis for the transfer.',
       ] },
       { title: '6. Retention', body: [
-        'While the organization uses the service and, afterwards, only as long as the applicable labor or accounting law requires. When the contract ends, data is deleted or returned to the organization per the Terms. Backups are rotated in limited cycles.',
+        'While the organization uses the service and, afterwards, only as long as the applicable labor or accounting law requires. When the contract ends, data is deleted or returned to the organization per the Terms. Backups are replaced by newer ones over time, so deleted data does not stay in them indefinitely.',
       ] },
       { title: '7. How we protect it', body: [
         'Encrypted connection (HTTPS), individual authentication, isolation per organization and per employee at the database level, medical files in private storage with temporary links, time records that are never edited or deleted (corrections void them and are audited) and an audit log.',
