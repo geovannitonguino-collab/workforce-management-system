@@ -10,6 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import MedicalProofManager from '@/components/MedicalProofManager';
 import { CalendarPlus, AlertTriangle, ShieldAlert, Info, Stethoscope, Loader2 } from 'lucide-react';
+import { useT } from '@/i18n';
+import { formatCurrency } from '@/lib/calculations';
 
 interface Props { employee: Employee; onSubmit?: () => void; }
 
@@ -28,6 +30,7 @@ function countBusinessDays(start: string, end: string): number {
 }
 
 export default function LeaveRequestForm({ employee, onSubmit }: Props) {
+  const t = useT();
   const [category, setCategory] = useState<LeaveCategory>('pto');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -56,10 +59,10 @@ export default function LeaveRequestForm({ employee, onSubmit }: Props) {
   const sickProofRequired = isSickMultiDay && proofsUploaded === 0;
 
   const vacationError = balance && category === 'vacation' && hoursNum > 0 && !canRequestVacation(balance, requestedDays)
-    ? `Insufficient vacation balance. You have ${balance.remainingVacationDays.toFixed(2)} days available.` : null;
+    ? t('lr.vacShort', { days: balance.remainingVacationDays.toFixed(2) }) : null;
 
   // Bug fix #5: end date cannot be before start date
-  const dateError = startDate && endDate && endDate < startDate ? 'End date cannot be before start date.' : null;
+  const dateError = startDate && endDate && endDate < startDate ? t('lr.dateOrder') : null;
 
   // Bug fix #5: non-blocking heads-up when hours don't match business days in range
   const businessDays = startDate && endDate && !dateError ? countBusinessDays(startDate, endDate) : 0;
@@ -108,21 +111,21 @@ export default function LeaveRequestForm({ employee, onSubmit }: Props) {
   return (
     <div className="stat-card">
       <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 mb-4">
-        <CalendarPlus className="h-5 w-5 text-primary" /> Request Leave
+        <CalendarPlus className="h-5 w-5 text-primary" /> {t('lr.title')}
       </h3>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <Label>Category</Label>
+          <Label>{t('lr.category')}</Label>
           <Select value={category} onValueChange={v => { setCategory(v as LeaveCategory); setUsesPtoBalance(false); }}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="pto">PTO (max 5 days/year)</SelectItem>
-              <SelectItem value="sick">Sick Leave</SelectItem>
-              <SelectItem value="vacation">Vacation (from accrued balance)</SelectItem>
-              <SelectItem value="personal">Personal Issues</SelectItem>
-              <SelectItem value="family">Family Day</SelectItem>
-              <SelectItem value="other">Other (explain in the reason)</SelectItem>
+              <SelectItem value="pto">{t('lr.opt.pto')}</SelectItem>
+              <SelectItem value="sick">{t('lr.opt.sick')}</SelectItem>
+              <SelectItem value="vacation">{t('lr.opt.vacation')}</SelectItem>
+              <SelectItem value="personal">{t('lr.opt.personal')}</SelectItem>
+              <SelectItem value="family">{t('lr.opt.family')}</SelectItem>
+              <SelectItem value="other">{t('lr.opt.other')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -131,8 +134,7 @@ export default function LeaveRequestForm({ employee, onSubmit }: Props) {
           <div className="flex items-start gap-2 p-3 rounded-lg bg-accent border border-primary/10">
             <Info className="h-4 w-4 text-primary mt-0.5 shrink-0" />
             <p className="text-sm">
-              PTO limit: <strong>5 days (40h)/year</strong>. Used: {balance.usedPaidPtoHours.toFixed(1)}h.
-              Remaining: <strong>{balance.remainingPaidPtoHours.toFixed(1)}h</strong>. Days beyond 5 are automatically <strong>unpaid</strong>.
+              {t('lr.ptoInfo', { used: balance.usedPaidPtoHours.toFixed(1), left: balance.remainingPaidPtoHours.toFixed(1) })}
             </p>
           </div>
         )}
@@ -141,8 +143,7 @@ export default function LeaveRequestForm({ employee, onSubmit }: Props) {
           <div className="flex items-start gap-2 p-3 rounded-lg bg-accent border border-primary/10">
             <Info className="h-4 w-4 text-primary mt-0.5 shrink-0" />
             <p className="text-sm">
-              Accrued: <strong>{balance.accruedVacationDays.toFixed(2)} days</strong>.
-              Available: <strong>{balance.remainingVacationDays.toFixed(2)} days</strong>.
+              {t('lr.vacInfo', { earned: balance.accruedVacationDays.toFixed(2), available: balance.remainingVacationDays.toFixed(2) })}
             </p>
           </div>
         )}
@@ -150,7 +151,7 @@ export default function LeaveRequestForm({ employee, onSubmit }: Props) {
         {usesPtoOption && (
           <div className="flex items-start gap-2 p-3 rounded-lg bg-warning/10 border border-warning/20">
             <ShieldAlert className="h-4 w-4 text-warning mt-0.5 shrink-0" />
-            <p className="text-sm">This leave is <strong>unpaid by default</strong>. You may opt to use PTO balance.</p>
+            <p className="text-sm">{t('lr.unpaidDefault')}</p>
           </div>
         )}
 
@@ -158,14 +159,14 @@ export default function LeaveRequestForm({ employee, onSubmit }: Props) {
           <div className="flex items-start gap-2 p-3 rounded-lg bg-accent border border-primary/10">
             <Stethoscope className="h-4 w-4 text-primary mt-0.5 shrink-0" />
             <p className="text-sm">
-              1 day: no proof required. <strong>2+ consecutive days</strong>: medical certificate <strong>mandatory</strong>.
+              {t('lr.sickInfo')}
             </p>
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <div><Label>Start Date</Label><Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} /></div>
-          <div><Label>End Date</Label><Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} /></div>
+          <div><Label>{t('lr.start')}</Label><Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} /></div>
+          <div><Label>{t('lr.end')}</Label><Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} /></div>
         </div>
 
         {dateError && (
@@ -176,20 +177,20 @@ export default function LeaveRequestForm({ employee, onSubmit }: Props) {
         )}
 
         <div>
-          <Label>Hours</Label>
-          <Input type="number" step="0.5" min="0.5" value={hours} onChange={e => setHours(e.target.value)} placeholder="e.g. 8 (1 day = 8h)" />
-          {hoursNum > 0 && <p className="text-xs text-muted-foreground mt-1">{requestedDays.toFixed(1)} day(s)</p>}
+          <Label>{t('lr.hours')}</Label>
+          <Input type="number" step="0.5" min="0.5" value={hours} onChange={e => setHours(e.target.value)} placeholder={t('lr.hoursPh')} />
+          {hoursNum > 0 && <p className="text-xs text-muted-foreground mt-1">{t('lr.days', { days: requestedDays.toFixed(1) })}</p>}
           {hoursMismatch && (
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               <Info className="h-3 w-3 shrink-0" />
-              Heads up: the selected range has {businessDays} business day(s) (~{expectedHours}h), but you entered {hoursNum}h. This is just a note — half days and partial requests are fine.
+              {t('lr.mismatch', { days: businessDays, expected: expectedHours, hours: hoursNum })}
             </p>
           )}
         </div>
 
         {usesPtoOption && (
           <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-            <Label htmlFor="use-pto" className="text-sm cursor-pointer">Use PTO balance instead?</Label>
+            <Label htmlFor="use-pto" className="text-sm cursor-pointer">{t('lr.usePto')}</Label>
             <Switch id="use-pto" checked={usesPtoBalance} onCheckedChange={setUsesPtoBalance} />
           </div>
         )}
@@ -198,24 +199,24 @@ export default function LeaveRequestForm({ employee, onSubmit }: Props) {
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5">
               <Stethoscope className="h-3.5 w-3.5" />
-              Medical Proof
+              {t('lr.proof')}
               {isSickMultiDay
-                ? <span className="text-destructive font-semibold">(Required — 2+ days)</span>
-                : <span className="text-muted-foreground">(Optional for 1 day)</span>}
+                ? <span className="text-destructive font-semibold">{t('lr.proofRequired')}</span>
+                : <span className="text-muted-foreground">{t('lr.proofOptional')}</span>}
             </Label>
             <MedicalProofManager leaveRequestId={draftId} onUpdate={handleProofUpdate} />
             {sickProofRequired && (
               <div className="flex items-start gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20">
                 <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
-                <p className="text-sm text-destructive font-medium">Upload a medical certificate to proceed.</p>
+                <p className="text-sm text-destructive font-medium">{t('lr.proofMissing')}</p>
               </div>
             )}
           </div>
         )}
 
         <div>
-          <Label>Reason{category === 'other' && <span className="text-destructive font-semibold"> (required for Other)</span>}</Label>
-          <Textarea value={reason} onChange={e => setReason(e.target.value)} placeholder={category === 'other' ? 'Explain what this leave is for...' : 'Brief description...'} rows={2} />
+          <Label>{t('lr.reason')}{category === 'other' && <span className="text-destructive font-semibold">{t('lr.reasonRequired')}</span>}</Label>
+          <Textarea value={reason} onChange={e => setReason(e.target.value)} placeholder={category === 'other' ? t('lr.reasonPhOther') : t('lr.reasonPh')} rows={2} />
         </div>
 
         {vacationError && (
@@ -229,15 +230,14 @@ export default function LeaveRequestForm({ employee, onSubmit }: Props) {
           <div className="flex items-start gap-2 p-3 rounded-lg bg-warning/10 border border-warning/20">
             <AlertTriangle className="h-4 w-4 text-warning mt-0.5 shrink-0" />
             <p className="text-sm">
-              <strong>{preview.unpaidHours.toFixed(1)}h</strong> will be <strong>unpaid</strong>.
-              Deduction: <strong>${(preview.unpaidHours * employee.hourlyRate).toFixed(2)}</strong>
+              {t('lr.unpaidPreview', { hours: preview.unpaidHours.toFixed(1), amount: formatCurrency(preview.unpaidHours * employee.hourlyRate) })}
             </p>
           </div>
         )}
 
         <Button type="submit" className="w-full" disabled={!canSubmit}>
           {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-          Submit Request
+          {t('lr.submit')}
         </Button>
       </form>
     </div>

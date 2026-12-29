@@ -2,8 +2,11 @@ import common from './common';
 import errors from './errors';
 import auth from './auth';
 import shell from './shell';
+import labels from './labels';
+import employee from './employee';
+import admin from './admin';
 
-const groups = [common, errors, auth, shell] as const;
+const groups = [common, errors, auth, shell, labels, employee, admin] as const;
 
 type Group = (typeof groups)[number];
 type Keys<G> = G extends { en: Record<infer K, string> } ? K : never;

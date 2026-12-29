@@ -5,6 +5,9 @@ import { getToday, formatTime } from '@/lib/calculations';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Clock, Coffee, Utensils, LogIn, LogOut } from 'lucide-react';
+import { useT } from '@/i18n';
+import { clockActionName } from '@/i18n/labels';
+import { errorText } from '@/i18n/errors';
 
 function deriveClockStatus(entries: TimeEntry[]): ClockStatus {
   const today = getToday();
@@ -37,6 +40,7 @@ function formatMs(ms: number): string {
 interface Props { employeeId: string; dailyGoalHours?: number; onUpdate?: () => void; }
 
 export default function TimeClock({ employeeId, dailyGoalHours = 8, onUpdate }: Props) {
+  const t = useT();
   const [status, setStatus] = useState<ClockStatus>({ isClockedIn: false, isOnLunch: false, isOnBreak: false, todayEntries: [] });
   const [now, setNow] = useState(new Date());
   const [loading, setLoading] = useState(false);
@@ -61,8 +65,8 @@ export default function TimeClock({ employeeId, dailyGoalHours = 8, onUpdate }: 
       await addTimeEntry({ employeeId, action, timestamp: new Date().toISOString(), date: getToday() });
       await refresh();
       onUpdate?.();
-    } catch {
-      setError('Could not save the punch. Try again. / No se pudo guardar el fichaje. Inténtalo de nuevo.');
+    } catch (e) {
+      setError(errorText(e, 'clock.saveFailed'));
     } finally { setLoading(false); }
   };
 
@@ -73,8 +77,8 @@ export default function TimeClock({ employeeId, dailyGoalHours = 8, onUpdate }: 
 
   const timerColor   = status.isOnLunch ? 'text-warning' : status.isOnBreak ? 'text-[hsl(var(--break))]' : status.isClockedIn ? 'text-success' : 'text-muted-foreground';
   const timerBg     = status.isOnLunch ? 'bg-warning/10' : status.isOnBreak ? 'bg-[hsl(var(--break)/0.12)]' : status.isClockedIn ? 'bg-success/10' : 'bg-muted/30';
-  const timingLabel = status.isOnLunch ? 'TIMING LUNCH' : status.isOnBreak ? 'TIMING BREAK' : status.isClockedIn ? 'TIMING WORK SESSION' : 'OFF CLOCK';
-  const statusLabel = status.isOnLunch ? 'On Lunch' : status.isOnBreak ? 'On Break' : status.isClockedIn ? 'Working' : 'Off Clock';
+  const timingLabel = t(status.isOnLunch ? 'clock.timingLunch' : status.isOnBreak ? 'clock.timingBreak' : status.isClockedIn ? 'clock.timingWork' : 'clock.offClock');
+  const statusLabel = t(status.isOnLunch ? 'clock.onLunch' : status.isOnBreak ? 'clock.onBreak' : status.isClockedIn ? 'clock.working' : 'clock.offClock');
   const statusColor = status.isOnLunch ? 'text-warning' : status.isOnBreak ? 'text-[hsl(var(--break))]' : status.isClockedIn ? 'text-success' : 'text-muted-foreground';
 
   // Compute totals from today's entries
@@ -103,12 +107,12 @@ export default function TimeClock({ employeeId, dailyGoalHours = 8, onUpdate }: 
       {error && (
         <div className="rounded-lg border border-secondary/50 bg-accent/60 p-3 text-sm text-foreground">
           {error}
-          <span className="block text-xs mt-1">Forgot to punch? Use "Request correction". / ¿Olvidaste fichar? Usa "Request correction".</span>
+          <span className="block text-xs mt-1">{t('clock.forgotHint')}</span>
         </div>
       )}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-          <Clock className="h-5 w-5 text-primary" /> Time Clock
+          <Clock className="h-5 w-5 text-primary" /> {t('clock.title')}
         </h3>
         <span className={`text-sm font-medium ${statusColor}`}>
           {status.isClockedIn && <span className="inline-block w-2 h-2 rounded-full bg-success mr-1.5 animate-pulse" />}
@@ -123,7 +127,7 @@ export default function TimeClock({ employeeId, dailyGoalHours = 8, onUpdate }: 
             {String(h).padStart(2,'0')}:{String(m).padStart(2,'0')}:{String(s).padStart(2,'0')}
           </p>
           <p className="text-xs text-muted-foreground mt-2">
-            Total Paid: <span className="font-mono font-bold text-foreground">{formatMs(totals.paidMs)}</span>
+            {t('clock.totalPaid')} <span className="font-mono font-bold text-foreground">{formatMs(totals.paidMs)}</span>
           </p>
         </div>
       )}
@@ -131,7 +135,7 @@ export default function TimeClock({ employeeId, dailyGoalHours = 8, onUpdate }: 
       {status.isClockedIn && (
         <div className="space-y-1.5">
           <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Daily Progress</span>
+            <span>{t('clock.dailyProgress')}</span>
             <span className="font-mono font-semibold text-foreground">{formatMs(totals.paidMs)} / {dailyGoalHours}h</span>
           </div>
           <Progress value={progressPct} className="h-2.5" />
@@ -141,30 +145,30 @@ export default function TimeClock({ employeeId, dailyGoalHours = 8, onUpdate }: 
       <div className="grid grid-cols-2 gap-3">
         {!status.isClockedIn ? (
           <Button variant="clockIn" size="lg" className="col-span-2" onClick={() => recordAction('clock_in')} disabled={loading}>
-            <LogIn className="h-4 w-4" /> Clock In
+            <LogIn className="h-4 w-4" /> {clockActionName('clock_in')}
           </Button>
         ) : (
           <>
             {!status.isOnLunch ? (
               <Button variant="lunch" onClick={() => recordAction('start_lunch')} disabled={status.isOnBreak || loading}>
-                <Utensils className="h-4 w-4" /> Start Lunch
+                <Utensils className="h-4 w-4" /> {clockActionName('start_lunch')}
               </Button>
             ) : (
               <Button variant="lunch" onClick={() => recordAction('end_lunch')} disabled={loading}>
-                <Utensils className="h-4 w-4" /> End Lunch
+                <Utensils className="h-4 w-4" /> {clockActionName('end_lunch')}
               </Button>
             )}
             {!status.isOnBreak ? (
               <Button variant="breakAction" onClick={() => recordAction('start_break')} disabled={status.isOnLunch || loading}>
-                <Coffee className="h-4 w-4" /> Start Break
+                <Coffee className="h-4 w-4" /> {clockActionName('start_break')}
               </Button>
             ) : (
               <Button variant="breakAction" onClick={() => recordAction('end_break')} disabled={loading}>
-                <Coffee className="h-4 w-4" /> End Break
+                <Coffee className="h-4 w-4" /> {clockActionName('end_break')}
               </Button>
             )}
             <Button variant="clockOut" size="lg" className="col-span-2" onClick={() => recordAction('clock_out')} disabled={status.isOnLunch || status.isOnBreak || loading}>
-              <LogOut className="h-4 w-4" /> Clock Out
+              <LogOut className="h-4 w-4" /> {clockActionName('clock_out')}
             </Button>
           </>
         )}
@@ -172,26 +176,26 @@ export default function TimeClock({ employeeId, dailyGoalHours = 8, onUpdate }: 
 
       {status.todayEntries.length > 0 && (
         <div className="border-t border-border pt-3 space-y-2">
-          <p className="text-xs uppercase tracking-wider text-muted-foreground">Today's Log</p>
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">{t('clock.todayLog')}</p>
           <div className="space-y-1.5 max-h-36 overflow-y-auto text-sm">
             {status.todayEntries.map((e, i) => (
               <div key={i} className="flex justify-between text-muted-foreground">
-                <span className="capitalize">{e.action.replace(/_/g, ' ')}</span>
+                <span>{clockActionName(e.action)}</span>
                 <span className="font-mono text-xs">{formatTime(e.timestamp)}</span>
               </div>
             ))}
           </div>
           <div className="grid grid-cols-3 gap-2 text-center pt-2">
             <div className="rounded-md bg-success/10 p-2">
-              <p className="text-[10px] uppercase tracking-wider text-success font-medium">Work</p>
+              <p className="text-[10px] uppercase tracking-wider text-success font-medium">{t('clock.work')}</p>
               <p className="font-mono font-bold text-sm text-success">{formatMs(totals.workMs)}</p>
             </div>
             <div className="rounded-md bg-[hsl(var(--break)/0.12)] p-2">
-              <p className="text-[10px] uppercase tracking-wider text-[hsl(var(--break))] font-medium">Breaks</p>
+              <p className="text-[10px] uppercase tracking-wider text-[hsl(var(--break))] font-medium">{t('clock.breaks')}</p>
               <p className="font-mono font-bold text-sm text-[hsl(var(--break))]">{formatMs(totals.breakMs)}</p>
             </div>
             <div className="rounded-md bg-warning/10 p-2">
-              <p className="text-[10px] uppercase tracking-wider text-warning font-medium">Lunch</p>
+              <p className="text-[10px] uppercase tracking-wider text-warning font-medium">{t('clock.lunch')}</p>
               <p className="font-mono font-bold text-sm text-warning">{formatMs(totals.lunchMs)}</p>
             </div>
           </div>

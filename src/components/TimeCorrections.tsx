@@ -10,14 +10,13 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FilePenLine, Loader2 } from 'lucide-react';
+import { tr, useT } from '@/i18n';
+import { clockActionName, statusName } from '@/i18n/labels';
+import { errorText } from '@/i18n/errors';
 
-export const ACTION_LABELS: Record<ClockAction, string> = {
-  clock_in: 'Clock in', clock_out: 'Clock out', start_lunch: 'Start lunch',
-  end_lunch: 'End lunch', start_break: 'Start break', end_break: 'End break',
-};
-const KIND_LABELS: Record<CorrectionKind, string> = {
-  add: 'Add a missing punch', edit: 'Change the time of a punch', void: 'Remove a wrong punch',
-};
+const ACTIONS: ClockAction[] = ['clock_in', 'start_lunch', 'end_lunch', 'start_break', 'end_break', 'clock_out'];
+const KINDS: CorrectionKind[] = ['add', 'edit', 'void'];
+const kindLabel = (k: CorrectionKind) => tr(`tc.kind.${k}` as const);
 const statusVariant = { pending: 'secondary', approved: 'default', rejected: 'destructive' } as const;
 
 /** yyyy-MM-ddTHH:mm in LOCAL time for <input type="datetime-local"> */
@@ -27,6 +26,7 @@ function localInput(d: Date): string {
 }
 
 export default function TimeCorrections({ employee }: { employee: Employee }) {
+  const t = useT();
   const [items, setItems] = useState<TimeCorrection[]>([]);
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   const [open, setOpen] = useState(false);
@@ -66,93 +66,93 @@ export default function TimeCorrections({ employee }: { employee: Employee }) {
       });
       setOpen(false);
       await load();
-    } catch {
-      setError('Could not send the request. Check the time (not in the future, within 60 days) and try again.');
+    } catch (e) {
+      setError(errorText(e, 'tc.failed'));
     } finally { setSaving(false); }
   };
 
   const entryLabel = (id?: string) => {
     const e = entries.find(x => x.id === id);
-    return e ? `${ACTION_LABELS[e.action]} · ${formatDate(e.date)} ${formatTime(e.timestamp)}` : 'a punch';
+    return e ? `${clockActionName(e.action)} · ${formatDate(e.date)} ${formatTime(e.timestamp)}` : t('tc.aPunch');
   };
 
   return (
     <div className="stat-card scroll-mt-24" id="time-corrections">
       <div className="flex items-center gap-2 mb-3">
         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-          <FilePenLine className="h-5 w-5 text-primary" /> Time Corrections
+          <FilePenLine className="h-5 w-5 text-primary" /> {t('tc.title')}
         </h3>
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild><Button size="sm" variant="outline" className="ml-auto h-8 text-xs">Request correction</Button></DialogTrigger>
+          <DialogTrigger asChild><Button size="sm" variant="outline" className="ml-auto h-8 text-xs">{t('tc.request')}</Button></DialogTrigger>
           <DialogContent>
-            <DialogHeader><DialogTitle>Request a time correction</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{t('tc.dialogTitle')}</DialogTitle></DialogHeader>
             <div className="space-y-3 pt-1">
               <div>
-                <Label>What happened?</Label>
+                <Label>{t('tc.what')}</Label>
                 <Select value={kind} onValueChange={v => setKind(v as CorrectionKind)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {(Object.keys(KIND_LABELS) as CorrectionKind[]).map(k => <SelectItem key={k} value={k}>{KIND_LABELS[k]}</SelectItem>)}
+                    {KINDS.map(k => <SelectItem key={k} value={k}>{kindLabel(k)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               {needsEntry && (
                 <div>
-                  <Label>Which punch?</Label>
+                  <Label>{t('tc.which')}</Label>
                   <Select value={entryId} onValueChange={setEntryId}>
-                    <SelectTrigger><SelectValue placeholder="Select a punch" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={t('tc.selectPunch')} /></SelectTrigger>
                     <SelectContent>
-                      {entries.map(e => <SelectItem key={e.id} value={e.id}>{ACTION_LABELS[e.action]} · {formatDate(e.date)} {formatTime(e.timestamp)}</SelectItem>)}
+                      {entries.map(e => <SelectItem key={e.id} value={e.id}>{clockActionName(e.action)} · {formatDate(e.date)} {formatTime(e.timestamp)}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
               )}
               {kind === 'add' && (
                 <div>
-                  <Label>Punch type</Label>
+                  <Label>{t('tc.type')}</Label>
                   <Select value={action} onValueChange={v => setAction(v as ClockAction)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {(Object.keys(ACTION_LABELS) as ClockAction[]).map(a => <SelectItem key={a} value={a}>{ACTION_LABELS[a]}</SelectItem>)}
+                      {ACTIONS.map(a => <SelectItem key={a} value={a}>{clockActionName(a)}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
               )}
               {needsTime && (
                 <div>
-                  <Label>{kind === 'edit' ? 'Correct time' : 'Time it should have been'}</Label>
+                  <Label>{kind === 'edit' ? t('tc.correctTime') : t('tc.shouldTime')}</Label>
                   <Input type="datetime-local" value={when} max={localInput(new Date())} onChange={e => setWhen(e.target.value)} />
                 </div>
               )}
               <div>
-                <Label>Reason</Label>
-                <Textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. I forgot to clock out" rows={3} />
+                <Label>{t('lr.reason')}</Label>
+                <Textarea value={reason} onChange={e => setReason(e.target.value)} placeholder={t('tc.reasonPh')} rows={3} />
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <Button className="w-full" onClick={submit} disabled={!valid || saving}>
-                {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} Send to admin
+                {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} {t('tc.send')}
               </Button>
             </div>
           </DialogContent>
         </Dialog>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-4">No correction requests yet.</p>
+        <p className="text-sm text-muted-foreground text-center py-4">{t('tc.empty')}</p>
       ) : (
         <div className="space-y-2">
           {items.slice(0, 6).map(c => (
             <div key={c.id} className="p-3 rounded-lg border border-border/50 bg-muted/30 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{KIND_LABELS[c.kind]}</span>
-                <Badge variant={statusVariant[c.status]} className="capitalize text-xs">{c.status}</Badge>
+                <span className="font-medium">{kindLabel(c.kind)}</span>
+                <Badge variant={statusVariant[c.status]} className="text-xs">{statusName(c.status)}</Badge>
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                {c.kind === 'add' && c.action && `${ACTION_LABELS[c.action]} at ${formatTime(c.requestedTimestamp!)} on ${formatDate(c.requestedDate!)}`}
-                {c.kind === 'edit' && `${entryLabel(c.entryId)} → ${formatTime(c.requestedTimestamp!)} on ${formatDate(c.requestedDate!)}`}
+                {c.kind === 'add' && c.action && t('tc.addLine', { action: clockActionName(c.action), time: formatTime(c.requestedTimestamp!), date: formatDate(c.requestedDate!) })}
+                {c.kind === 'edit' && t('tc.editLine', { entry: entryLabel(c.entryId), time: formatTime(c.requestedTimestamp!), date: formatDate(c.requestedDate!) })}
                 {c.kind === 'void' && entryLabel(c.entryId)}
               </p>
               <p className="text-xs mt-1">"{c.reason}"</p>
-              {c.resolutionNote && <p className="text-xs text-muted-foreground mt-1">Response / Respuesta: {c.resolutionNote}</p>}
+              {c.resolutionNote && <p className="text-xs text-muted-foreground mt-1">{t('lh.response', { note: c.resolutionNote })}</p>}
             </div>
           ))}
         </div>

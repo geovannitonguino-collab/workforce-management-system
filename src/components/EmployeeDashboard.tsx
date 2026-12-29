@@ -14,6 +14,8 @@ import LeaveHistory from '@/components/LeaveHistory';
 import TimeCorrections from '@/components/TimeCorrections';
 import LeaveAnalytics from '@/components/LeaveAnalytics';
 import { User, Briefcase, Mail, CalendarDays } from 'lucide-react';
+import { useT } from '@/i18n';
+import { perUnitName } from '@/i18n/labels';
 
 interface Props {
   employee: Employee;
@@ -21,6 +23,7 @@ interface Props {
 }
 
 export default function EmployeeDashboard({ employee: baseEmployee, onEmployeeUpdate }: Props) {
+  const t = useT();
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = useCallback(() => setRefreshKey(k => k + 1), []);
   const [contract, setContract] = useState<ContractRecord | null | undefined>(undefined); // undefined = still loading
@@ -54,14 +57,14 @@ export default function EmployeeDashboard({ employee: baseEmployee, onEmployeeUp
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground mt-0.5">
             <span className="flex items-center gap-1"><Briefcase className="h-3.5 w-3.5" />{employee.department}</span>
             <span className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" />{employee.email}</span>
-            <span className="flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />Hired {formatDate(employee.hireDate)}</span>
+            <span className="flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{t('emp.hired', { date: formatDate(employee.hireDate) })}</span>
           </div>
         </div>
         {contract && (
           <div className="text-right space-y-1">
             <p className="text-2xl font-bold text-primary">{formatMoney(contract.amount, contract.currency)}</p>
-            <p className="text-xs text-muted-foreground">{contract.payType === 'hourly' ? 'per hour' : `per ${({ weekly: 'week', biweekly: '2 weeks', semimonthly: 'half month', monthly: 'month' } as const)[contract.payPeriod]}`}</p>
-            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setShowContract(true)}>My contract</Button>
+            <p className="text-xs text-muted-foreground">{perUnitName(contract.payType, contract.payPeriod)}</p>
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setShowContract(true)}>{t('emp.myContract')}</Button>
           </div>
         )}
       </div>

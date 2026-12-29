@@ -1,3 +1,4 @@
+import { roleName } from '@/i18n/labels';
 export interface Employee {
   id: string;
   name: string;
@@ -173,5 +174,5 @@ export interface Department {
 }
 
 export const isDirectorRole = (r?: Employee['role']) => r === 'director' || r === 'admin';
-export const roleLabel = (r: Employee['role']) =>
-  r === 'director' || r === 'admin' ? 'Director' : r === 'manager' ? 'Manager' : 'Employee';
+/** Role name in the interface language. */
+export const roleLabel = (r: Employee['role']) => roleName(r);
