@@ -11,14 +11,16 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
  * Read the auth parameters of the landing URL BEFORE the client consumes and clears them.
  * Recovery links arrive as /#access_token=...&type=recovery, failed ones as /#error=...&error_code=otp_expired.
  */
-function readLandingAuthParams(): { recovery: boolean; error: string | null } {
-  if (typeof window === 'undefined') return { recovery: false, error: null };
+function readLandingAuthParams(): { recovery: boolean; error: string | null; emailLink: boolean } {
+  if (typeof window === 'undefined') return { recovery: false, error: null, emailLink: false };
   const raw = `${window.location.hash.replace(/^#/, '')}&${window.location.search.replace(/^\?/, '')}`;
   const params = new URLSearchParams(raw);
   return {
     // invite links also land the person with a session but no password yet
     recovery: params.get('type') === 'recovery' || params.get('type') === 'invite',
     error: params.get('error_code') ?? params.get('error'),
+    // the person arrived from an email link (invite, password reset): never show them the public landing page
+    emailLink: ['access_token', 'code', 'type', 'token_hash', 'error', 'error_code'].some(k => params.has(k)),
   };
 }
 export const landingAuth = readLandingAuthParams();

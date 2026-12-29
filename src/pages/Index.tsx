@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { getEmployees, getOrganizationName } from '@/lib/store';
 import { AppView, Employee, NotificationLink, isDirectorRole } from '@/types/workforce';
 import EmployeeDashboard from '@/components/EmployeeDashboard';
 import AdminDashboard from '@/components/AdminDashboard';
 import { useAuth } from '@/lib/auth';
 import Login from '@/pages/Login';
+import { Landing } from '@/pages/Marketing';
+import { landingAuth } from '@/lib/supabase';
 import ResetPassword from '@/pages/ResetPassword';
 import ChangePasswordDialog from '@/components/ChangePasswordDialog';
 import NotificationBell from '@/components/NotificationBell';
@@ -19,7 +22,8 @@ import { User, Loader2, LayoutDashboard, LogOut } from 'lucide-react';
 import geovannixLogo from '@/assets/geovannix-logo.png';
 
 export default function Index() {
-  const { session, loading: authLoading, recovering, signOut } = useAuth();
+  const { session, loading: authLoading, recovering, signOut, linkError } = useAuth();
+  const { pathname } = useLocation();
   const [view, setView] = useState<AppView>('employee');
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +82,8 @@ export default function Index() {
 
   if (authLoading) return null;
   if (recovering && session) return <ResetPassword />;
-  if (!session) return <Login />;
+  // signed-out visitors on the home page see the public landing page; /login and email links go straight to sign-in
+  if (!session) return pathname === '/' && !landingAuth.emailLink && !linkError ? <Landing /> : <Login />;
   if (secondStep === null) return null;
   if (secondStep) return <SecondStepScreen onVerified={() => setSecondStep(false)} onSignOut={signOut} />;
   if (locked) {
