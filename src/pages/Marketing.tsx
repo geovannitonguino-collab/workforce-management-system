@@ -6,12 +6,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { CONTACT_EMAIL, Lang } from '@/lib/legal';
 import { requestTrial } from '@/lib/provider';
+import { PRICE, YEAR_SAVING } from '@/lib/pricing';
 import { Check, Clock, CalendarDays, FileCheck2, Wallet, ShieldCheck, Smartphone, Loader2, CheckCircle2 } from 'lucide-react';
 import geovannixLogo from '@/assets/geovannix-logo.png';
 
-/** Same prices as the Paddle catalog and the Terms (section 6). Yearly = base at 65 USD/month billed once a year; the per-person price does not change. */
-const PRICE = { base: 79, baseYearlyPerMonth: 65, seat: 6, trialDays: 14 };
-const YEAR_SAVING = (PRICE.base - PRICE.baseYearlyPerMonth) * 12;
 
 type Cycle = 'month' | 'year';
 
