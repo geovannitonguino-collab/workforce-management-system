@@ -6,14 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
 import geovannixLogo from '@/assets/geovannix-logo.png';
+import LanguageToggle from '@/components/LanguageToggle';
+import { useT } from '@/i18n';
 
-// The sign-in hero follows the browser language: Spanish for es-*, English otherwise.
-const HERO = typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('es')
-  ? { a: 'Horas claras.', b: 'Nómina sin sorpresas.', sub: 'Equipos, contratos y pagos en un solo lugar, con las reglas que tu empresa define.' }
-  : { a: 'Clear hours.', b: 'No payroll surprises.', sub: 'Teams, contracts and pay in one place, with the rules your company defines.' };
 
 export default function Login() {
   const { signIn, sendPasswordReset, linkError } = useAuth();
+  const t = useT();
   const [mode, setMode] = useState<'signin' | 'forgot'>(linkError ? 'forgot' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,12 +49,13 @@ export default function Login() {
           <span className="font-serif text-xl">Trackly</span>
         </div>
         <div className="relative max-w-md">
-          <p className="display-num text-5xl xl:text-6xl leading-[1.02] font-medium">{HERO.a}<br /><span className="text-secondary">{HERO.b}</span></p>
-          <p className="mt-6 text-primary-foreground/75 text-base leading-relaxed">{HERO.sub}</p>
+          <p className="display-num text-5xl xl:text-6xl leading-[1.02] font-medium">{t('login.heroA')}<br /><span className="text-secondary">{t('login.heroB')}</span></p>
+          <p className="mt-6 text-primary-foreground/75 text-base leading-relaxed">{t('login.heroSub')}</p>
         </div>
         <p className="relative text-xs text-primary-foreground/60">by Geovannix</p>
       </aside>
-      <div className="flex items-center justify-center p-4 sm:p-8">
+      <div className="relative flex items-center justify-center p-4 sm:p-8">
+      <LanguageToggle className="absolute top-4 right-4" />
       <form onSubmit={submit} className="stat-card w-full max-w-sm space-y-4 rise">
         <div className="flex items-center gap-2">
           <img src={geovannixLogo} alt="Geovannix" className="h-9" />
@@ -67,50 +67,48 @@ export default function Login() {
 
         {linkError && (
           <p className="text-sm text-destructive">
-            That link is invalid, expired or was already used. Request a new one below.
-            <br />El enlace no es válido, caducó o ya se usó. Pide uno nuevo aquí abajo.
+            {t('login.linkError')}
           </p>
         )}
 
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('login.email')}</Label>
           <Input id="email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
         </div>
 
         {mode === 'signin' ? (
           <>
             <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t('login.password')}</Label>
               <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign in'}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t('login.signIn')}
             </Button>
             <button type="button" className="text-xs text-primary underline w-full text-center" onClick={() => switchMode('forgot')}>
-              Forgot your password? / ¿Olvidaste tu contraseña?
+              {t('login.forgot')}
             </button>
           </>
         ) : (
           <>
             {sent ? (
               <p className="text-sm text-muted-foreground">
-                If that email has an account, we sent a link to create a new password. Check your inbox and spam folder.
-                <br />Si ese correo tiene una cuenta, enviamos un enlace para crear una contraseña nueva.
+                {t('login.resetSent')}
               </p>
             ) : (
               <Button type="submit" className="w-full" disabled={busy || !email}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send reset link / Enviar enlace'}
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t('login.sendReset')}
               </Button>
             )}
             <button type="button" className="text-xs text-primary underline w-full text-center" onClick={() => switchMode('signin')}>
-              Back to sign in / Volver
+              {t('login.backToSignIn')}
             </button>
           </>
         )}
 
         <p className="text-xs text-muted-foreground text-center">
-          <Link className="underline" to="/terms">Términos / Terms</Link> · <Link className="underline" to="/privacy">Privacidad / Privacy</Link>
+          <Link className="underline" to="/terms">{t('login.terms')}</Link> · <Link className="underline" to="/privacy">{t('login.privacy')}</Link>
         </p>
       </form>
       </div>

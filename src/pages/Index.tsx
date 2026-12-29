@@ -20,14 +20,18 @@ import { TERMS_VERSION } from '@/lib/legal';
 import { Button } from '@/components/ui/button';
 import { User, Loader2, LayoutDashboard, LogOut } from 'lucide-react';
 import geovannixLogo from '@/assets/geovannix-logo.png';
+import LanguageToggle from '@/components/LanguageToggle';
+import { CONTACT_EMAIL } from '@/lib/legal';
+import { useT } from '@/i18n';
 
 export default function Index() {
   const { session, loading: authLoading, recovering, signOut, linkError } = useAuth();
   const { pathname } = useLocation();
+  const t = useT();
   const [view, setView] = useState<AppView>('employee');
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [orgName, setOrgName] = useState<string | null>(null);
 
   const userId = session?.user.id;
@@ -51,13 +55,13 @@ export default function Index() {
     if (!userId) { setEmployees([]); setLoading(false); return; }
     if (secondStep !== false) return;
     setLoading(true);
-    setError(null);
+    setError(false);
     (async () => {
       try {
         setEmployees(await getEmployees());
         setOrgName(await getOrganizationName());
       } catch {
-        setError('Failed to load data. Check your connection.');
+        setError(true);
       } finally {
         setLoading(false);
       }
@@ -90,10 +94,12 @@ export default function Index() {
     return (
       <div className="min-h-dvh flex items-center justify-center p-4">
         <div className="stat-card max-w-md space-y-3 text-sm">
-          <h1 className="font-serif text-xl font-semibold">Account locked / Cuenta bloqueada</h1>
-          <p>Trackly support locked this company's account. Contact contacto@geovannix.com.</p>
-          <p className="text-muted-foreground">El soporte de Trackly bloqueó la cuenta de esta empresa. Escribe a contacto@geovannix.com.</p>
-          <Button size="sm" variant="outline" onClick={signOut}>Sign out / Cerrar sesión</Button>
+          <h1 className="font-serif text-xl font-semibold">{t('shell.lockedTitle')}</h1>
+          <p>{t('shell.lockedBody', { email: CONTACT_EMAIL })}</p>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={signOut}>{t('common.signOut')}</Button>
+            <LanguageToggle />
+          </div>
         </div>
       </div>
     );
@@ -107,27 +113,28 @@ export default function Index() {
             <img src={geovannixLogo} alt="Geovannix" className="h-8 sm:h-9" />
             <div className="min-w-0">
               <h1 className="font-serif text-lg font-semibold text-foreground leading-none truncate max-w-[10rem] sm:max-w-none">{orgName ?? 'Geovannix'}</h1>
-              <p className="text-xs text-muted-foreground hidden sm:block">Workforce Management</p>
+              <p className="text-xs text-muted-foreground hidden sm:block">{t('shell.subtitle')}</p>
             </div>
           </div>
 
           <div className="flex gap-1 bg-muted/70 border border-border/60 rounded-full p-1 order-3 sm:order-none w-full sm:w-auto justify-center">
             <Button variant={view === 'employee' ? 'default' : 'ghost'} size="sm" onClick={() => setView('employee')}>
-              <User className="h-4 w-4" /> Employee
+              <User className="h-4 w-4" /> {t('shell.viewEmployee')}
             </Button>
             {canManage && (
               <Button variant={view === 'admin' ? 'default' : 'ghost'} size="sm" onClick={() => setView('admin')}>
-                <LayoutDashboard className="h-4 w-4" /> {isDirector ? 'Admin' : 'Team'}
+                <LayoutDashboard className="h-4 w-4" /> {isDirector ? t('shell.viewAdmin') : t('shell.viewTeam')}
               </Button>
             )}
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             <span className="text-sm text-muted-foreground hidden sm:inline">{currentEmployee?.name ?? session.user.email}</span>
+            <LanguageToggle />
             {currentEmployee && <NotificationBell onOpenLink={openLink} />}
             {currentEmployee && <TwoFactorDialog recommended={isDirector} />}
             <ChangePasswordDialog />
-            <Button variant="outline" size="sm" onClick={signOut} aria-label="Sign out"><LogOut className="h-4 w-4" /><span className="hidden sm:inline"> Sign out</span></Button>
+            <Button variant="outline" size="sm" onClick={signOut} aria-label={t('common.signOut')}><LogOut className="h-4 w-4" /><span className="hidden sm:inline"> {t('common.signOut')}</span></Button>
           </div>
         </div>
       </header>
@@ -136,11 +143,11 @@ export default function Index() {
         {loading ? (
           <div className="flex items-center justify-center py-32 gap-3 text-muted-foreground">
             <Loader2 className="h-6 w-6 animate-spin" />
-            <span>Loading…</span>
+            <span>{t('common.loading')}</span>
           </div>
         ) : error ? (
           <div className="flex items-center justify-center py-32">
-            <p className="text-destructive">{error}</p>
+            <p className="text-destructive">{t('shell.loadFailed')}</p>
           </div>
         ) : currentEmployee && currentEmployee.termsVersion !== TERMS_VERSION ? (
           <TermsGate
@@ -152,7 +159,7 @@ export default function Index() {
         ) : view === 'admin' ? (
           <AdminDashboard currentEmployee={currentEmployee} onEmployeeChange={async () => setEmployees(await getEmployees())} />
         ) : (
-          <p className="text-muted-foreground text-center py-20">Your account is not linked to an employee record. Contact your administrator.</p>
+          <p className="text-muted-foreground text-center py-20">{t('shell.notLinked')}</p>
         )}
       </main>
     </div>

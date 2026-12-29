@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, landingAuth } from '@/lib/supabase';
+import { tr } from '@/i18n';
+import { errorText } from '@/i18n/errors';
 
 export const MIN_PASSWORD_LENGTH = 10;
 
@@ -50,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return error ? 'Invalid email or password.' : null;
+    return error ? errorText(error, 'auth.err.credentials') : null;
   };
   const signOut = async () => { await supabase.auth.signOut(); };
 
@@ -63,13 +65,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const validate = (password: string): string | null =>
-    password.length < MIN_PASSWORD_LENGTH ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : null;
+    password.length < MIN_PASSWORD_LENGTH ? tr('reset.minLength', { n: MIN_PASSWORD_LENGTH }) : null;
 
   const setNewPassword = async (password: string) => {
     const bad = validate(password);
     if (bad) return bad;
     const { error } = await supabase.auth.updateUser({ password });
-    if (error) return 'Could not update the password. The link may have expired; request a new one.';
+    if (error) return tr('reset.failed');
     setRecovering(false);
     return null;
   };
@@ -78,11 +80,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const bad = validate(next);
     if (bad) return bad;
     const email = session?.user.email;
-    if (!email) return 'Not signed in.';
+    if (!email) return tr('pw.notSignedIn');
     const { error: authError } = await supabase.auth.signInWithPassword({ email, password: current });
-    if (authError) return 'Your current password is incorrect.';
+    if (authError) return tr('pw.wrongCurrent');
     const { error } = await supabase.auth.updateUser({ password: next });
-    return error ? 'Could not update the password. Try again.' : null;
+    return error ? errorText(error, 'pw.failed') : null;
   };
 
   return (

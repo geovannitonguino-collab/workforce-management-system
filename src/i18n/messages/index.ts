@@ -1,7 +1,9 @@
 import common from './common';
 import errors from './errors';
+import auth from './auth';
+import shell from './shell';
 
-const groups = [common, errors] as const;
+const groups = [common, errors, auth, shell] as const;
 
 type Group = (typeof groups)[number];
 type Keys<G> = G extends { en: Record<infer K, string> } ? K : never;
