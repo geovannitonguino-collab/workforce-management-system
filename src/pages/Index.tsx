@@ -20,7 +20,7 @@ import TermsGate from '@/components/TermsGate';
 import { TERMS_VERSION } from '@/lib/legal';
 import { Button } from '@/components/ui/button';
 import { User, Loader2, LayoutDashboard, LogOut } from 'lucide-react';
-import geovannixLogo from '@/assets/geovannix-logo.png';
+import TracklyLogo from '@/components/TracklyLogo';
 import LanguageToggle from '@/components/LanguageToggle';
 import { CONTACT_EMAIL } from '@/lib/legal';
 import { useT } from '@/i18n';
@@ -95,6 +95,10 @@ export default function Index() {
     return (
       <div className="min-h-dvh flex items-center justify-center p-4">
         <div className="stat-card max-w-md space-y-3 text-sm">
+          <div className="flex items-center gap-2">
+            <TracklyLogo size={28} />
+            <span className="font-serif text-base font-semibold">Trackly</span>
+          </div>
           <h1 className="font-serif text-xl font-semibold">{t('shell.lockedTitle')}</h1>
           <p>{t('shell.lockedBody', { email: CONTACT_EMAIL })}</p>
           <div className="flex items-center gap-2">
@@ -111,9 +115,9 @@ export default function Index() {
       <header className="app-header sticky top-0 z-50">
         <div className="container flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 min-h-16">
           <div className="flex items-center gap-2">
-            <img src={geovannixLogo} alt="Geovannix" className="h-8 sm:h-9" />
+            <TracklyLogo size={34} label="Trackly" />
             <div className="min-w-0">
-              <h1 className="font-serif text-lg font-semibold text-foreground leading-none truncate max-w-[10rem] sm:max-w-none">{orgName ?? 'Geovannix'}</h1>
+              <h1 className="font-serif text-lg font-semibold text-foreground leading-none truncate max-w-[10rem] sm:max-w-none">{orgName ?? 'Trackly'}</h1>
               <p className="text-xs text-muted-foreground hidden sm:block">{t('shell.subtitle')}</p>
             </div>
           </div>

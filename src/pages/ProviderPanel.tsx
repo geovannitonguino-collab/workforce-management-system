@@ -14,7 +14,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { AlertTriangle, Building2, Loader2, LogOut, Plus, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Loader2, LogOut, Plus, ShieldAlert } from 'lucide-react';
+import TracklyLogo from '@/components/TracklyLogo';
 import { tr, useT, type MessageKey } from '@/i18n';
 import LanguageToggle from '@/components/LanguageToggle';
 
@@ -85,7 +86,7 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
     <div className="min-h-screen">
       <header className="app-header sticky top-0 z-50">
         <div className="container flex items-center justify-between gap-3 py-3">
-          <h1 className="font-serif text-lg font-semibold flex items-center gap-2"><Building2 className="h-5 w-5 text-primary" /> {t('prov.title')}</h1>
+          <h1 className="font-serif text-lg font-semibold flex items-center gap-2"><TracklyLogo size={28} label="Trackly" /> {t('prov.title')}</h1>
           <div className="flex items-center gap-2">
             <LanguageToggle />
             <Button variant="outline" size="sm" onClick={onSignOut}><LogOut className="h-4 w-4" /><span className="hidden sm:inline"> {t('common.signOut')}</span></Button>

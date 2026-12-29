@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { PRIVACY, REFUNDS, TERMS, Lang, LegalDoc } from '@/lib/legal';
-import geovannixLogo from '@/assets/geovannix-logo.png';
+import TracklyLogo from '@/components/TracklyLogo';
 import { getLang } from '@/i18n';
 
 export function LegalDocView({ doc }: { doc: LegalDoc }) {
@@ -33,8 +33,9 @@ export default function Legal({ kind }: { kind: 'terms' | 'privacy' | 'refunds' 
       <header className="border-b border-border">
         <div className="container flex h-16 items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <img src={geovannixLogo} alt="Geovannix" className="h-9" />
-            <span className="text-base font-bold text-foreground">Geovannix</span>
+            <TracklyLogo size={32} />
+            <span className="font-serif text-lg font-semibold text-foreground">Trackly</span>
+            <span className="text-xs text-muted-foreground hidden sm:inline">by Geovannix</span>
           </Link>
           <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
             <Button size="sm" variant={lang === 'es' ? 'default' : 'ghost'} onClick={() => setLang('es')}>ES</Button>

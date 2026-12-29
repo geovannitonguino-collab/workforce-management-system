@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
-import geovannixLogo from '@/assets/geovannix-logo.png';
+import TracklyLogo from '@/components/TracklyLogo';
 import LanguageToggle from '@/components/LanguageToggle';
 import { useT } from '@/i18n';
 
@@ -45,7 +45,7 @@ export default function Login() {
           <path d="M0 460C90 400 160 520 260 430S360 360 400 380" fill="none" stroke="hsl(36 94% 56%)" strokeWidth="1.6" />
         </svg>
         <div className="relative flex items-center gap-3">
-          <span className="rounded-xl bg-card p-2"><img src={geovannixLogo} alt="Geovannix" className="h-8" /></span>
+          <TracklyLogo size={44} on="primary" />
           <span className="font-serif text-xl">Trackly</span>
         </div>
         <div className="relative max-w-md">
@@ -58,7 +58,7 @@ export default function Login() {
       <LanguageToggle className="absolute top-4 right-4" />
       <form onSubmit={submit} className="stat-card w-full max-w-sm space-y-4 rise">
         <div className="flex items-center gap-2">
-          <img src={geovannixLogo} alt="Geovannix" className="h-9" />
+          <TracklyLogo size={38} />
           <div>
             <h1 className="font-serif text-lg font-semibold leading-none">Trackly</h1>
             <p className="text-xs text-muted-foreground">by Geovannix</p>

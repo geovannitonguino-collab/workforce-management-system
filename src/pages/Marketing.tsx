@@ -8,7 +8,7 @@ import { CONTACT_EMAIL, Lang } from '@/lib/legal';
 import { requestTrial } from '@/lib/provider';
 import { PRICE, YEAR_SAVING } from '@/lib/pricing';
 import { Check, Clock, CalendarDays, FileCheck2, Wallet, ShieldCheck, Smartphone, Loader2, CheckCircle2 } from 'lucide-react';
-import geovannixLogo from '@/assets/geovannix-logo.png';
+import TracklyLogo from '@/components/TracklyLogo';
 import { useLang } from '@/i18n';
 import LanguageToggle from '@/components/LanguageToggle';
 
@@ -107,7 +107,7 @@ function Header({ lang }: { lang: Lang }) {
     <header className="border-b border-border bg-background/90 backdrop-blur sticky top-0 z-10">
       <div className="container flex h-16 items-center justify-between gap-3">
         <Link to="/" className="flex items-center gap-2 shrink-0">
-          <img src={geovannixLogo} alt="Geovannix" className="h-8" />
+          <TracklyLogo size={32} />
           <span className="font-serif text-lg font-semibold">Trackly</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
