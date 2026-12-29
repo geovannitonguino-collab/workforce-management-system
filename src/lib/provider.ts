@@ -99,3 +99,35 @@ export async function getOrgAccess(): Promise<'ok' | 'suspended' | 'locked'> {
   if (error || (data !== 'suspended' && data !== 'locked')) return 'ok';
   return data;
 }
+
+/** A free-trial request sent from the public landing or pricing page. */
+export interface TrialRequest {
+  id: string; createdAt: string; name: string; company: string; email: string; teamSize: number;
+  country?: string; message?: string; lang: 'es' | 'en'; status: 'new' | 'contacted' | 'closed'; handledAt?: string;
+}
+
+export async function providerTrialRequests(): Promise<TrialRequest[]> {
+  const { data, error } = await supabase.rpc('provider_trial_requests');
+  fail(error);
+  return ((data ?? []) as Record<string, unknown>[]).map(r => ({
+    id: r.id as string, createdAt: r.created_at as string, name: r.name as string, company: r.company as string,
+    email: r.email as string, teamSize: r.team_size as number, country: (r.country as string) ?? undefined,
+    message: (r.message as string) ?? undefined, lang: r.lang as 'es' | 'en', status: r.status as TrialRequest['status'],
+    handledAt: (r.handled_at as string) ?? undefined,
+  }));
+}
+
+export async function providerSetTrialRequestStatus(id: string, status: TrialRequest['status']): Promise<void> {
+  const { error } = await supabase.rpc('provider_set_trial_request_status', { p_id: id, p_status: status });
+  fail(error);
+}
+
+/** Public, no sign-in needed. Returns 'sent', 'busy' (too many requests right now) or 'error'. */
+export async function requestTrial(f: { name: string; company: string; email: string; teamSize: number; country?: string; message?: string; lang: 'es' | 'en' }): Promise<'sent' | 'busy' | 'error'> {
+  const { error } = await supabase.rpc('request_trial', {
+    p_name: f.name, p_company: f.company, p_email: f.email, p_team_size: f.teamSize,
+    p_country: f.country || null, p_message: f.message || null, p_lang: f.lang,
+  });
+  if (!error) return 'sent';
+  return /busy/.test(error.message) ? 'busy' : 'error';
+}

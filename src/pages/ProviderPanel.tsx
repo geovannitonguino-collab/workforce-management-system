@@ -3,7 +3,7 @@ import { useAuth } from '@/lib/auth';
 import { needsSecondStep } from '@/lib/mfa';
 import {
   ProviderOrg, providerCreateOrg, providerExtendTrial, providerInviteDirector, providerListOrgs, providerMarkPaid,
-  providerSetLocked, providerSetSuspended, providerWhoami,
+  providerSetLocked, providerSetSuspended, providerWhoami, providerTrialRequests, providerSetTrialRequestStatus, TrialRequest,
 } from '@/lib/provider';
 import { formatDate, getToday } from '@/lib/calculations';
 import Login from '@/pages/Login';
@@ -67,7 +67,7 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
   const [orgs, setOrgs] = useState<ProviderOrg[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<null | { name: string; country: string; directorName: string; directorEmail: string }>(null);
 
   const load = useCallback(async () => {
     try { setOrgs(await providerListOrgs()); setError(null); }
@@ -93,7 +93,7 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
         <div className="stat-card space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold">Companies / Empresas {orgs && <span className="text-muted-foreground font-normal">({orgs.length})</span>}</h2>
-            <Button size="sm" className="ml-auto gap-1" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> New company / Nueva empresa</Button>
+            <Button size="sm" className="ml-auto gap-1" onClick={() => setCreating({ name: '', country: '', directorName: '', directorEmail: '' })}><Plus className="h-4 w-4" /> New company / Nueva empresa</Button>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           {!orgs ? <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div> : (
@@ -123,15 +123,69 @@ function Console({ onSignOut }: { onSignOut: () => void }) {
             </div>
           )}
         </div>
+        <TrialRequests onCreateCompany={r => setCreating({ name: r.company, country: r.country ?? '', directorName: r.name, directorEmail: r.email })} />
       </main>
-      {creating && <CreateOrgDialog onClose={() => setCreating(false)} onCreated={async id => { setCreating(false); await load(); setSelected(id); }} />}
+      {creating && <CreateOrgDialog initial={creating} onClose={() => setCreating(null)} onCreated={async id => { setCreating(null); await load(); setSelected(id); }} />}
       {current && <ManageDialog org={current} onClose={() => setSelected(null)} onChanged={load} />}
     </div>
   );
 }
 
-function CreateOrgDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
-  const [f, setF] = useState({ name: '', country: '', directorName: '', directorEmail: '' });
+const STATUS_LABEL: Record<TrialRequest['status'], string> = { new: 'New / Nueva', contacted: 'Contacted / Contactada', closed: 'Closed / Cerrada' };
+
+/** Free-trial requests from the public site. Creating the company is still a manual step, prefilled from the request. */
+function TrialRequests({ onCreateCompany }: { onCreateCompany: (r: TrialRequest) => void }) {
+  const [rows, setRows] = useState<TrialRequest[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { setRows(await providerTrialRequests()); setError(null); }
+    catch { setError('Could not load the trial requests. / No se pudieron cargar las solicitudes de prueba.'); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const setStatus = async (id: string, status: TrialRequest['status']) => {
+    try { await providerSetTrialRequestStatus(id, status); await load(); }
+    catch { setError('Could not update it. / No se pudo actualizar.'); }
+  };
+  const fresh = rows?.filter(r => r.status === 'new').length ?? 0;
+  return (
+    <div className="stat-card space-y-4">
+      <h2 className="text-base font-semibold">Trial requests / Solicitudes de prueba {rows && <span className="text-muted-foreground font-normal">({fresh} new / nuevas)</span>}</h2>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      {!rows && !error ? <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        : rows && rows.length === 0 ? <p className="text-sm text-muted-foreground">No requests yet. / Aún no hay solicitudes.</p>
+        : rows && (
+        <div className="overflow-x-auto rounded-xl border border-border/60">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/40 hover:bg-muted/40">
+                {['Date / Fecha', 'Contact / Contacto', 'Team / Equipo', 'Message / Mensaje', 'State / Estado', ''].map(h => <TableHead key={h} className="text-xs font-semibold">{h}</TableHead>)}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map(r => (
+                <TableRow key={r.id} className={r.status === 'new' ? 'bg-secondary/10' : ''}>
+                  <TableCell className="text-xs whitespace-nowrap">{formatDate(r.createdAt.slice(0, 10))}<div className="text-muted-foreground">{r.lang.toUpperCase()}</div></TableCell>
+                  <TableCell className="text-sm"><span className="font-medium">{r.company}</span><div className="text-xs">{r.name} · <a className="text-primary underline" href={`mailto:${r.email}`}>{r.email}</a></div>{r.country && <div className="text-xs text-muted-foreground">{r.country}</div>}</TableCell>
+                  <TableCell className="text-sm font-mono">{r.teamSize}</TableCell>
+                  <TableCell className="text-xs max-w-xs whitespace-pre-wrap">{r.message ?? '—'}</TableCell>
+                  <TableCell>
+                    <select aria-label="State / Estado" className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={r.status} onChange={e => setStatus(r.id, e.target.value as TrialRequest['status'])}>
+                      {(['new', 'contacted', 'closed'] as const).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+                    </select>
+                  </TableCell>
+                  <TableCell><Button size="sm" variant="outline" className="h-8 whitespace-nowrap" onClick={() => onCreateCompany(r)}>Create company / Crear empresa</Button></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CreateOrgDialog({ initial, onClose, onCreated }: { initial: { name: string; country: string; directorName: string; directorEmail: string }; onClose: () => void; onCreated: (id: string) => void }) {
+  const [f, setF] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF(p => ({ ...p, [k]: e.target.value }));
