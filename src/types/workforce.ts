@@ -15,6 +15,8 @@ export interface Employee {
   department: string;
   departmentId?: string;
   avatarUrl?: string;
+  /** YYYY-MM-DD: the person cannot use the app before this day (waiting for the next monthly charge) */
+  activeFrom?: string;
 }
 
 export type ClockAction = 'clock_in' | 'start_lunch' | 'end_lunch' | 'start_break' | 'end_break' | 'clock_out';
@@ -174,5 +176,8 @@ export interface Department {
 }
 
 export const isDirectorRole = (r?: Employee['role']) => r === 'director' || r === 'admin';
+/** True while the person is waiting for the activation day (dates compared as UTC, like the database). */
+export const waitsForActivation = (e?: Pick<Employee, 'activeFrom'>, today = new Date().toISOString().slice(0, 10)) =>
+  !!e?.activeFrom && e.activeFrom > today;
 /** Role name in the interface language. */
 export const roleLabel = (r: Employee['role']) => roleName(r);

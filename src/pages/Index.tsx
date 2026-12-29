@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getEmployees, getOrganizationName } from '@/lib/store';
-import { AppView, Employee, NotificationLink, isDirectorRole } from '@/types/workforce';
+import { AppView, Employee, NotificationLink, isDirectorRole, waitsForActivation } from '@/types/workforce';
+import { formatDate } from '@/lib/calculations';
 import EmployeeDashboard from '@/components/EmployeeDashboard';
 import AdminDashboard from '@/components/AdminDashboard';
 import { useAuth } from '@/lib/auth';
@@ -148,6 +149,12 @@ export default function Index() {
         ) : error ? (
           <div className="flex items-center justify-center py-32">
             <p className="text-destructive">{t('shell.loadFailed')}</p>
+          </div>
+        ) : currentEmployee && waitsForActivation(currentEmployee) ? (
+          <div className="max-w-md mx-auto stat-card space-y-3 mt-10 text-center">
+            <h2 className="text-lg font-semibold">{t('gate.title', { date: formatDate(currentEmployee.activeFrom!) })}</h2>
+            <p className="text-sm text-muted-foreground">{t('gate.body')}</p>
+            <Button variant="outline" onClick={signOut}>{t('common.signOut')}</Button>
           </div>
         ) : currentEmployee && currentEmployee.termsVersion !== TERMS_VERSION ? (
           <TermsGate

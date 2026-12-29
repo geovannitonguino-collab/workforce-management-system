@@ -23,7 +23,10 @@ export function runPayroll(args: {
   period: Period;
 }): PayrollRun {
   const { employees, contracts, entries, leaves, adjustments, holidays, timeZone, period } = args;
-  const rows: PayrollRow[] = employees.map(employee => {
+  // people activated later are paid only from their activation day; not listed before it
+  const listed = employees.filter(e => !e.activeFrom || e.activeFrom <= period.to);
+  const rows: PayrollRow[] = listed.map(employee => {
+    const from = employee.activeFrom && employee.activeFrom > period.from ? employee.activeFrom : period.from;
     const own = contracts.filter(c => c.employeeId === employee.id);
     if (own.length === 0) return { employee, contracts: own, result: null };
     const leaveInputs: LeaveInput[] = leaves.filter(l => l.employeeId === employee.id).map(l => ({
@@ -34,7 +37,7 @@ export function runPayroll(args: {
       entries: entries.filter(e => e.employeeId === employee.id),
       leaves: leaveInputs,
       adjustments: adjustments.filter(a => a.employeeId === employee.id),
-      period, timeZone, holidays,
+      period: { ...period, from }, timeZone, holidays,
     });
     return { employee, contracts: own, result };
   });

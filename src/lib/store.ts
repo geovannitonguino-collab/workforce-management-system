@@ -15,6 +15,7 @@ function toEmployee(r: Record<string, unknown>): Employee {
     hireDate: r.hire_date as string, department: r.department as string,
     departmentId: (r.department_id as string | null) ?? undefined,
     avatarUrl: r.avatar_url as string | undefined,
+    activeFrom: (r.active_from as string | null) ?? undefined,
   };
 }
 function toTimeEntry(r: Record<string, unknown>): TimeEntry {
@@ -57,6 +58,7 @@ export async function addEmployee(emp: Omit<Employee, 'id'> & { id?: string }): 
   };
   if (emp.departmentId) row.department_id = emp.departmentId;
   if (emp.personalEmail) row.personal_email = emp.personalEmail;
+  if (emp.activeFrom) row.active_from = emp.activeFrom;
   if (emp.id) row.id = emp.id;
   const { data, error } = await supabase.from('employees').insert(row).select().single();
   if (error) throw error;

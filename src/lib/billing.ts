@@ -94,3 +94,28 @@ export async function openBillingPortal(cfg: BillingConfig): Promise<string | nu
   if (typeof r.url === 'string') { window.location.assign(r.url); return null; }
   return String(r.error ?? 'error');
 }
+
+export type SeatQuote =
+  | { applies: false }
+  | { applies: true; activateOn: string; amount: number | null; currency: string; canPayNow: boolean };
+
+/** Asks the server whether adding a person needs the "activate now or on renewal" question (monthly card plan only). */
+export async function seatQuote(): Promise<SeatQuote> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return { applies: false };
+    const r = await fetch('/api/paddle-seat', { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) return { applies: false };
+    const q = (await r.json()) as SeatQuote;
+    return q.applies === true && typeof q.activateOn === 'string' ? q : { applies: false };
+  } catch {
+    return { applies: false };
+  }
+}
+
+/** Charges the full month of a person waiting for activation and activates them. Returns an error code or null. */
+export async function paySeatNow(employeeId: string): Promise<string | null> {
+  const r = await post('/api/paddle-seat', { employeeId });
+  return r.activated === true ? null : String(r.error ?? 'error');
+}

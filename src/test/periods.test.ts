@@ -66,4 +66,14 @@ describe('payroll run', () => {
     expect(cop.hours).toBe(8);
     expect(run.withoutContract.map(e => e.name)).toEqual(['Dani']);
   });
+
+  it('a person activated later is paid from the activation day and not listed before it', () => {
+    const later = { ...emp('a', 'Ana'), activeFrom: '2026-10-15' };
+    const base = { contracts: [rec('a', { payType: 'fixed', payPeriod: 'monthly', amount: 3100, currency: 'USD' })], entries: [], leaves: [], adjustments: [], holidays: [], timeZone: 'UTC' };
+    const oct = runPayroll({ ...base, employees: [later], period: { from: '2026-10-01', to: '2026-10-31' } });
+    expect(oct.rows[0].result!.gross).toBeCloseTo(1700, 3); // 17 of 31 days
+    const sep = runPayroll({ ...base, employees: [later], period: { from: '2026-09-01', to: '2026-09-30' } });
+    expect(sep.rows).toEqual([]);
+    expect(sep.withoutContract).toEqual([]);
+  });
 });

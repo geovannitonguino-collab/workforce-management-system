@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getEmployees, getLeaveRequests, updateLeaveRequest, addEmployee, updateEmployee, getDepartments } from '@/lib/store';
-import { Employee, LeaveRequest, Department, isDirectorRole, roleLabel } from '@/types/workforce';
+import { Employee, LeaveRequest, Department, isDirectorRole, roleLabel, waitsForActivation } from '@/types/workforce';
 import { getToday, formatDate } from '@/lib/calculations';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,9 @@ import { useT } from '@/i18n';
 import { leaveCategoryName, roleName } from '@/i18n/labels';
 import { errorText } from '@/i18n/errors';
 import { CONTACT_EMAIL } from '@/lib/legal';
+import { paySeatNow, seatQuote, type SeatQuote } from '@/lib/billing';
+import { formatMoney } from '@/lib/payrollRun';
+import { PRICE } from '@/lib/pricing';
 
 interface Props { currentEmployee?: Employee; onEmployeeChange?: () => void; }
 
@@ -169,7 +172,7 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
               {employees.map(emp => (
                 <TableRow key={emp.id} className="hover:bg-muted/30">
                   <TableCell>
-                    <div><p className="text-sm font-medium">{emp.name}</p><p className="text-xs text-muted-foreground">{emp.email}</p>{emp.personalEmail && <p className="text-[11px] text-muted-foreground/80">{t('ad.personal', { email: emp.personalEmail })}</p>}</div>
+                    <div><p className="text-sm font-medium">{emp.name}{waitsForActivation(emp) && <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">{t('seat.waiting', { date: formatDate(emp.activeFrom!) })}</span>}</p><p className="text-xs text-muted-foreground">{emp.email}</p>{emp.personalEmail && <p className="text-[11px] text-muted-foreground/80">{t('ad.personal', { email: emp.personalEmail })}</p>}</div>
                   </TableCell>
                   <TableCell className="text-sm">{departments.find(d => d.id === emp.departmentId)?.name ?? emp.department}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{formatDate(emp.hireDate)}</TableCell>
@@ -213,34 +216,94 @@ function AddEmployeeDialog({ onAdd, currentEmployee, departments }: { onAdd: (cr
   const [f, setF] = useState({ name:'', email:'', personalEmail:'', department:'', hireDate:'' });
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setF(prev => ({ ...prev, [k]: e.target.value }));
 
+  // monthly card plan, not the renewal day: ask whether to activate now (paying the full month) or on renewal
+  const [quote, setQuote] = useState<Extract<SeatQuote, { applies: true }> | null>(null);
+  const [payNow, setPayNow] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; created: Employee } | null>(null);
+
+  const reset = () => {
+    setDeptId(''); setQuote(null); setPayNow(false); setNotice(null); setErr(null);
+    setF({ name:'', email:'', personalEmail:'', department:'', hireDate:'' });
+  };
+  const finish = (created: Employee) => { setOpen(false); reset(); onAdd(created); };
+
+  const create = async (activeFrom?: string) => addEmployee({
+    name: f.name, email: f.email, personalEmail: f.personalEmail.trim() || undefined, role: 'employee',
+    // pay, vacation and PTO now live in the contract (opened right after saving)
+    hourlyRate: 0, vacationAccrualRate: 0, paidPtoLimitHours: 0,
+    hireDate: f.hireDate || getToday(),
+    department: allowed.find(d => d.id === deptId)?.name ?? f.department,
+    departmentId: deptId || undefined,
+    activeFrom,
+  });
+
+  const fail = (e: unknown) => {
+    const msg = String((e as { message?: string })?.message ?? '');
+    setErr(msg.includes('billing:') ? t('ad.planLimit', { email: CONTACT_EMAIL }) : errorText(e, 'ad.addFailed'));
+  };
+
   const submit = async () => {
     setSaving(true); setErr(null);
     try {
-      // Bug fix #4: correct defaults — 0.416 days/mo and 40h PTO
-      const created = await addEmployee({
-        name: f.name, email: f.email, personalEmail: f.personalEmail.trim() || undefined, role: 'employee',
-        // pay, vacation and PTO now live in the contract (opened right after saving)
-        hourlyRate: 0, vacationAccrualRate: 0, paidPtoLimitHours: 0,
-        hireDate: f.hireDate || getToday(),
-        department: allowed.find(d => d.id === deptId)?.name ?? f.department,
-        departmentId: deptId || undefined,
-      });
-      setOpen(false);
-      setDeptId('');
-      setF({ name:'', email:'', personalEmail:'', department:'', hireDate:'' });
-      onAdd(created);
-    } catch (e) {
-      const msg = String((e as { message?: string })?.message ?? '');
-      setErr(msg.includes('billing:') ? t('ad.planLimit', { email: CONTACT_EMAIL }) : errorText(e, 'ad.addFailed'));
-    } finally { setSaving(false); }
+      const q = await seatQuote();
+      if (q.applies) { setQuote(q); setPayNow(false); return; }
+      finish(await create());
+    } catch (e) { fail(e); } finally { setSaving(false); }
   };
 
+  const confirmSeat = async () => {
+    if (!quote) return;
+    setSaving(true); setErr(null);
+    let created: Employee;
+    try { created = await create(quote.activateOn); } catch (e) { fail(e); setSaving(false); return; }
+    if (!payNow) { setSaving(false); finish(created); return; }
+    const code = await paySeatNow(created.id);
+    setSaving(false);
+    if (!code) { finish({ ...created, activeFrom: undefined }); return; }
+    const vars = { name: created.name, date: formatDate(quote.activateOn), email: CONTACT_EMAIL };
+    setNotice({ created, text: code === 'charge_failed' ? t('seat.err.charge_failed', vars)
+      : code === 'charged_not_activated' ? t('seat.err.charged_not_activated', vars) : t('seat.err.generic', vars) });
+  };
+
+  const seatAmount = quote ? formatMoney(quote.amount ?? PRICE.seat, quote.currency) : '';
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={o => { if (!o && notice) { finish(notice.created); return; } if (!o) reset(); setOpen(o); }}>
       <DialogTrigger asChild>
         <Button size="sm" className="gap-2 h-8 text-xs"><PlusCircle className="h-3.5 w-3.5" /> {t('ad.add')}</Button>
       </DialogTrigger>
       <DialogContent>
+        {notice ? (<>
+          <DialogHeader><DialogTitle>{t('seat.title', { name: notice.created.name })}</DialogTitle></DialogHeader>
+          <p role="alert" className="text-sm text-destructive">{notice.text}</p>
+          <Button className="w-full" onClick={() => finish(notice.created)}>{t('seat.done')}</Button>
+        </>) : quote ? (<>
+          <DialogHeader><DialogTitle>{t('seat.title', { name: f.name })}</DialogTitle></DialogHeader>
+          <div className="space-y-3 pt-1">
+            <p className="text-sm text-muted-foreground">{t('seat.intro', { date: formatDate(quote.activateOn), amount: seatAmount })}</p>
+            <div role="radiogroup" className="space-y-2">
+              <label className={`flex gap-3 rounded-lg border p-3 cursor-pointer ${!payNow ? 'border-primary bg-primary/5' : 'border-border'}`}>
+                <input type="radio" name="seat" className="mt-1" checked={!payNow} onChange={() => setPayNow(false)} />
+                <span><span className="block text-sm font-medium">{t('seat.later', { date: formatDate(quote.activateOn) })}</span>
+                  <span className="block text-xs text-muted-foreground">{t('seat.laterNote')}</span></span>
+              </label>
+              {quote.canPayNow ? (
+                <label className={`flex gap-3 rounded-lg border p-3 cursor-pointer ${payNow ? 'border-primary bg-primary/5' : 'border-border'}`}>
+                  <input type="radio" name="seat" className="mt-1" checked={payNow} onChange={() => setPayNow(true)} />
+                  <span><span className="block text-sm font-medium">{t('seat.now', { amount: seatAmount })}</span>
+                    <span className="block text-xs text-warning">{t('seat.nowNote')}</span></span>
+                </label>
+              ) : <p className="text-xs text-muted-foreground">{t('seat.directorOnly')}</p>}
+            </div>
+            {err && <p className="text-sm text-destructive">{err}</p>}
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => { setQuote(null); setErr(null); }} disabled={saving}>{t('seat.back')}</Button>
+              <Button className="flex-1" onClick={confirmSeat} disabled={saving}>
+                {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} {payNow ? t('seat.now', { amount: seatAmount }) : t('seat.confirm')}
+              </Button>
+            </div>
+          </div>
+        </>) : (<>
         <DialogHeader><DialogTitle>{t('ad.addTitle')}</DialogTitle></DialogHeader>
         <div className="space-y-3 pt-1">
           <div className="grid grid-cols-2 gap-3">
@@ -265,6 +328,7 @@ function AddEmployeeDialog({ onAdd, currentEmployee, departments }: { onAdd: (cr
             {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />} {t('ad.addSubmit')}
           </Button>
         </div>
+        </>)}
       </DialogContent>
     </Dialog>
   );
