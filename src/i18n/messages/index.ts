@@ -5,8 +5,10 @@ import shell from './shell';
 import labels from './labels';
 import employee from './employee';
 import admin from './admin';
+import contract from './contract';
+import payroll from './payroll';
 
-const groups = [common, errors, auth, shell, labels, employee, admin] as const;
+const groups = [common, errors, auth, shell, labels, employee, admin, contract, payroll] as const;
 
 type Group = (typeof groups)[number];
 type Keys<G> = G extends { en: Record<infer K, string> } ? K : never;

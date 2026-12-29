@@ -1,6 +1,6 @@
 import React, { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from 'vitest';
 import { Employee, TimeEntry } from '@/types/workforce';
 import { ContractRecord } from '@/types/contract';
 import { blankContract } from '@/lib/contractDefaults';
@@ -40,6 +40,14 @@ vi.mock('@/lib/store', () => ({
 }));
 
 import PayrollPanel from '@/components/PayrollPanel';
+import { setLang, translate, type Lang } from '@/i18n';
+import { formatDate } from '@/lib/calculations';
+import { formatMoney } from '@/lib/payrollRun';
+import { periodLabel } from '@/lib/periods';
+
+// every check runs with the interface in English and in Spanish
+let lang: Lang = 'en';
+const tx = (k: Parameters<typeof translate>[1], v?: Record<string, string | number>) => translate(lang, k, v);
 
 const person = (id: string, name: string): Employee => ({
   id, name, email: id + '@x.com', role: 'employee', hourlyRate: 0, vacationAccrualRate: 0, paidPtoLimitHours: 0, hireDate: '2026-01-01', department: '',
@@ -78,6 +86,7 @@ const employees = [person('a', 'Ana Fixed'), person('b', 'Beto Hourly'), person(
 const props = { employees, isDirector: true, onOpenContract: vi.fn(), currentEmployee: person('dir', 'Boss') };
 
 beforeEach(() => {
+  setLang(lang);
   contracts.length = 0; entries.length = 0; adjustments.length = 0; addPayAdjustment.mockClear(); deletePayAdjustment.mockClear(); props.onOpenContract.mockClear();
   contracts.push(contract('a', { payType: 'fixed', payPeriod: 'monthly', amount: 3000, currency: 'USD' }));
   contracts.push(contract('b', { payType: 'hourly', amount: 20000, currency: 'COP' }));
@@ -88,33 +97,34 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => { root?.unmount(); }); host?.remove(); document.body.innerHTML = ''; root = null; host = null; });
 
-describe('PayrollPanel', () => {
+describe.each(['en', 'es'] as const)('PayrollPanel (%s)', (l) => {
+  beforeAll(() => { lang = l; });
   it('shows each person in their own currency, the totals per currency, and who has no contract', async () => {
     await mount(<PayrollPanel {...props} />);
     await waitFor(() => hasText('Ana Fixed'));
     hasText('Beto Hourly');
-    hasText('Total USD');
-    hasText('Total COP');
-    hasText('Different currencies are never added together');
-    hasText('$3,000.00');
+    hasText(tx('pay.total', { currency: 'USD' }));
+    hasText(tx('pay.total', { currency: 'COP' }));
+    hasText(tx('pay.noMix'));
+    hasText(formatMoney(3000, 'USD'));
     hasText('COP');
-    hasText('1 without a contract');
-    hasText('Caro NoContract: set up contract');
-    hasText('Oct 1, 2026 – Oct 31, 2026');
+    hasText(tx('pay.withoutContract', { n: 1 }));
+    hasText(tx('pay.setUp', { name: 'Caro NoContract' }));
+    hasText(periodLabel({ from: '2026-10-01', to: '2026-10-31' }));
   });
 
   it('moves to the previous period and recalculates (September has no hours for Beto)', async () => {
     await mount(<PayrollPanel {...props} />);
-    await waitFor(() => hasText('Total COP'));
-    await click(document.querySelector('button[aria-label="Previous period"]') as HTMLElement);
-    await waitFor(() => hasText('Sep 1, 2026 – Sep 30, 2026'));
-    expect(findText('Total COP')?.parentElement?.textContent).toContain('0 h');
+    await waitFor(() => hasText(tx('pay.total', { currency: 'COP' })));
+    await click(document.querySelector(`button[aria-label="${tx('pay.prev')}"]`) as HTMLElement);
+    await waitFor(() => hasText(periodLabel({ from: '2026-09-01', to: '2026-09-30' })));
+    expect(findText(tx('pay.total', { currency: 'COP' }))?.parentElement?.textContent).toContain('0 h');
   });
 
   it('opens the contract form for a person without a contract', async () => {
     await mount(<PayrollPanel {...props} />);
-    await waitFor(() => hasText('Caro NoContract: set up contract'));
-    await clickText('Caro NoContract: set up contract');
+    await waitFor(() => hasText(tx('pay.setUp', { name: 'Caro NoContract' })));
+    await clickText(tx('pay.setUp', { name: 'Caro NoContract' }));
     expect(props.onOpenContract).toHaveBeenCalledWith(employees[2]);
   });
 
@@ -122,10 +132,10 @@ describe('PayrollPanel', () => {
     await mount(<PayrollPanel {...props} />);
     await waitFor(() => hasText('Ana Fixed'));
     await clickText('Ana Fixed');
-    await waitFor(() => hasText('Commissions, bonuses, refunds and deductions in this period'));
+    await waitFor(() => hasText(tx('pay.adjTitle')));
     const amount = document.querySelector('input[type="number"]') as HTMLInputElement;
     await type(amount, '500');
-    await clickText('Add');
+    await click([...document.body.querySelectorAll('button')].find(b => b.textContent?.trim() === tx('common.add')));
     await waitFor(() => expect(addPayAdjustment).toHaveBeenCalledTimes(1));
     const [id, body] = addPayAdjustment.mock.calls[0] as unknown as [string, { kind: string; amount: number; date: string }];
     expect(id).toBe('a');
@@ -133,7 +143,7 @@ describe('PayrollPanel', () => {
     expect(body.amount).toBe(500);
     expect(body.date >= '2026-10-01' && body.date <= '2026-10-31').toBe(true);
     // the new line is part of the total: 3000 base + 500
-    await waitFor(() => hasText('$3,500.00'));
+    await waitFor(() => hasText(formatMoney(3500, 'USD')));
   });
 
   it('deleting a commission line asks first: cancel keeps it, Delete removes it', async () => {
@@ -141,18 +151,18 @@ describe('PayrollPanel', () => {
     await mount(<PayrollPanel {...props} />);
     await waitFor(() => hasText('Ana Fixed'));
     await clickText('Ana Fixed');
-    await waitFor(() => hasText('2026-10-15 · Q3'));
-    const trash = () => document.body.querySelector('button[aria-label="Delete"]') as HTMLElement;
+    await waitFor(() => hasText(`${formatDate('2026-10-15')} · Q3`));
+    const trash = () => document.body.querySelector(`button[aria-label="${tx('common.delete')}"]`) as HTMLElement;
     const btn = (t: string) => [...document.body.querySelectorAll('button')].find(b => b.textContent === t) as HTMLElement;
     await click(trash());
-    await waitFor(() => hasText('¿Borrar esta línea?'));
-    expect(document.querySelector('[role="alertdialog"]')!.textContent).toContain('2026-10-15 · Q3');
-    await click(btn('Cancel / Cancelar'));
+    await waitFor(() => hasText(tx('pay.deleteLine')));
+    expect(document.querySelector('[role="alertdialog"]')!.textContent).toContain(`${formatDate('2026-10-15')} · Q3`);
+    await click(btn(tx('common.cancel')));
     await waitFor(() => expect(document.querySelector('[role="alertdialog"]')).toBeNull());
     expect(deletePayAdjustment).not.toHaveBeenCalled();
     await click(trash());
-    await waitFor(() => hasText('¿Borrar esta línea?'));
-    await click(btn('Delete / Borrar'));
+    await waitFor(() => hasText(tx('pay.deleteLine')));
+    await click(btn(tx('common.delete')));
     await waitFor(() => expect(deletePayAdjustment).toHaveBeenCalledWith('x1'));
     expect(deletePayAdjustment).toHaveBeenCalledTimes(1);
   });
@@ -164,14 +174,14 @@ describe('PayrollPanel', () => {
     await mount(<PayrollPanel {...props} />);
     await waitFor(() => hasText('Ana Fixed'));
     await clickText('Ana Fixed');
-    await waitFor(() => hasText('Print payslip'));
-    await clickText('Print payslip');
+    await waitFor(() => hasText(tx('pay.printPayslip')));
+    await clickText(tx('pay.printPayslip'));
     expect(openSpy).toHaveBeenCalledTimes(1);
     const html = doc.write.mock.calls[0][0] as string;
     expect(html).toContain('Acme SAS');
     expect(html).toContain('Ana Fixed');
-    expect(html).toContain('$3,000.00');
-    expect(html).toContain('Net pay / Pago neto');
+    expect(html).toContain(formatMoney(3000, 'USD'));
+    expect(html).toContain(tx('doc.net'));
     await waitFor(() => expect(win.print).toHaveBeenCalled());
     openSpy.mockRestore();
   });
@@ -181,9 +191,9 @@ describe('PayrollPanel', () => {
     await mount(<PayrollPanel {...props} />);
     await waitFor(() => hasText('Ana Fixed'));
     await clickText('Ana Fixed');
-    await waitFor(() => hasText('Print payslip'));
-    await clickText('Print payslip');
-    await waitFor(() => hasText('blocked the print window'));
+    await waitFor(() => hasText(tx('pay.printPayslip')));
+    await clickText(tx('pay.printPayslip'));
+    await waitFor(() => hasText(tx('pr.blocked')));
     openSpy.mockRestore();
   });
 
@@ -193,11 +203,11 @@ describe('PayrollPanel', () => {
     await mount(<PayrollPanel {...props} isDirector={false} currentEmployee={mgr} employees={[mgr, employees[0]]} />);
     await waitFor(() => hasText('Mia Manager'));
     await clickText('Mia Manager');
-    await waitFor(() => hasText('Hours worked:'));
-    expect(findText('Commissions, bonuses, refunds and deductions in this period')).toBeDefined();
+    await waitFor(() => hasText(tx('pay.hoursWorked', { hours: '' }).trim()));
+    expect(findText(tx('pay.adjTitle'))).toBeDefined();
     expect(document.querySelectorAll('input[type="number"]').length).toBe(0); // no add form for his own row
     // but he can for his team member
-    await clickText('Close');
+    await click([...document.body.querySelectorAll('button')].find(b => b.textContent?.trim() === tx('common.close')));
     await clickText('Ana Fixed');
     await waitFor(() => expect(document.querySelectorAll('input[type="number"]').length).toBeGreaterThan(0));
   });

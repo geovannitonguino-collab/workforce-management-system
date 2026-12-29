@@ -1,12 +1,12 @@
 import { Period } from '@/types/contract';
 import { addDays, daysInMonth, weekdayOf } from '@/lib/payrollEngine';
-import { currentLocale } from '@/i18n';
+import { currentLocale, tr, type MessageKey } from '@/i18n';
 
 export type PeriodKind = 'week' | 'biweekly' | 'semimonthly' | 'month' | 'custom';
 
-export const PERIOD_KIND_LABEL: Record<PeriodKind, string> = {
-  week: 'Week', biweekly: 'Two weeks', semimonthly: 'Half month (quincena)', month: 'Month', custom: 'Custom range',
-};
+export const PERIOD_KINDS: PeriodKind[] = ['week', 'biweekly', 'semimonthly', 'month', 'custom'];
+/** Name of a period kind in the interface language. */
+export const periodKindLabel = (k: PeriodKind) => tr(`pk.${k}` as MessageKey);
 
 const EPOCH_MONDAY = '1970-01-05'; // a Monday: gives every two-week period a fixed, predictable start
 const diffDays = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);

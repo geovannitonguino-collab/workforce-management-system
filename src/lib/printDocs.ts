@@ -3,6 +3,9 @@ import { ContractRecord, HourKind, PayrollResult, Period, Weekday } from '@/type
 import { formatMoney } from '@/lib/payrollRun';
 import { periodLabel } from '@/lib/periods';
 import { weeklyHours } from '@/lib/payrollEngine';
+import { currentLocale, tr, type MessageKey } from '@/i18n';
+import { formatDate } from '@/lib/calculations';
+import { relationshipName } from '@/i18n/labels';
 
 /** Escape anything that comes from people (names, notes...) before it goes into generated HTML. */
 export const esc = (v: unknown): string =>
@@ -28,15 +31,10 @@ const STYLE = `
 `;
 
 const page = (title: string, body: string) =>
-  `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${STYLE}</style></head><body>${body}</body></html>`;
+  `<!doctype html><html lang="${tr('doc.lang')}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${STYLE}</style></head><body>${body}</body></html>`;
 
-const KIND_LABEL: Record<HourKind, string> = {
-  ordinary: 'Ordinary hours / Horas ordinarias', night: 'Night hours / Horas nocturnas',
-  holiday: 'Sunday or holiday hours / Horas en domingo o festivo', holidayNight: 'Night, Sunday or holiday / Nocturnas en domingo o festivo',
-  otDay: 'Overtime, day / Extras diurnas', otNight: 'Overtime, night / Extras nocturnas',
-  otHolidayDay: 'Overtime, Sunday or holiday day / Extras diurnas en domingo o festivo',
-  otHolidayNight: 'Overtime, Sunday or holiday night / Extras nocturnas en domingo o festivo',
-};
+const hourKindLabel = (k: HourKind) => tr(`hk.${k}` as MessageKey);
+const today = () => new Date().toISOString().slice(0, 10);
 
 export interface PayslipInput { company: string; employee: Employee; period: Period; result: PayrollResult; generatedOn?: string }
 
@@ -47,18 +45,17 @@ export function buildPayslipHtml({ company, employee, period, result, generatedO
   const p = result.pay;
 
   const earnings = [
-    ['Base pay / Pago base', p.base], ['Night and holiday surcharges / Recargos', p.surcharges], ['Overtime / Horas extra', p.overtime],
-    ['Paid time off / Permisos pagados', p.paidLeave], ['Commissions and bonuses / Comisiones y bonos', p.commissions],
-    ['Expense refunds / Reembolsos de gastos', p.reimbursements],
+    [tr('doc.base'), p.base], [tr('doc.surcharges'), p.surcharges], [tr('doc.overtime'), p.overtime],
+    [tr('doc.paidLeave'), p.paidLeave], [tr('doc.commissions'), p.commissions], [tr('doc.refunds'), p.reimbursements],
   ] as [string, number][];
-  const lessLines = [['Unpaid time off / Permisos sin pago', p.unpaidDeduction], ['Deductions / Descuentos', p.deductions]] as [string, number][];
+  const lessLines = [[tr('doc.unpaid'), p.unpaidDeduction], [tr('doc.deductions'), p.deductions]] as [string, number][];
   const withheld = result.deductionLines.filter(l => l.kind === 'deduction' && l.amount > 0);
   const employer = result.deductionLines.filter(l => l.kind === 'employer' && l.amount > 0);
   const hours = (Object.keys(result.hours) as HourKind[]).filter(k => result.hours[k] > 0);
 
   const body = `
     <div class="head">
-      <div><h1>Payslip (estimate) / Comprobante de pago (estimado)</h1><div class="muted">${esc(company)}</div></div>
+      <div><h1>${esc(tr('doc.payslip'))}</h1><div class="muted">${esc(company)}</div></div>
       <div class="muted" style="text-align:right">${esc(periodLabel(period))}<br>${esc(result.currency)}</div>
     </div>
     <div class="grid">
@@ -66,37 +63,34 @@ export function buildPayslipHtml({ company, employee, period, result, generatedO
       <div class="muted" style="text-align:right">${esc(employee.department || '')}</div>
     </div>
 
-    ${hours.length ? `<h2>Hours worked / Horas trabajadas: ${result.totalHours}</h2>
-    <table>${hours.map(k => `<tr><td>${esc(KIND_LABEL[k])}</td><td class="n">${result.hours[k]}</td></tr>`).join('')}</table>` : ''}
+    ${hours.length ? `<h2>${esc(tr('doc.hoursWorked', { hours: result.totalHours }))}</h2>
+    <table>${hours.map(k => `<tr><td>${esc(hourKindLabel(k))}</td><td class="n">${result.hours[k]}</td></tr>`).join('')}</table>` : ''}
 
-    <h2>Earnings / Ingresos</h2>
+    <h2>${esc(tr('doc.earnings'))}</h2>
     <table>
-      ${earnings.filter(([, v]) => v !== 0).map(([l, v]) => row(l, v)).join('') || row('Base pay / Pago base', 0)}
+      ${earnings.filter(([, v]) => v !== 0).map(([l, v]) => row(l, v)).join('') || row(tr('doc.base'), 0)}
       ${lessLines.filter(([, v]) => v !== 0).map(([l, v]) => row(l, -v)).join('')}
-      ${row('Total before deductions / Total antes de descuentos', result.gross, 'total')}
+      ${row(tr('doc.beforeDeductions'), result.gross, 'total')}
     </table>
 
-    ${withheld.length ? `<h2>Withheld from your pay / Descontado de tu pago</h2>
+    ${withheld.length ? `<h2>${esc(tr('doc.withheld'))}</h2>
     <table>${withheld.map(l => row(l.name, -l.amount)).join('')}</table>` : ''}
 
-    <table style="margin-top:14px">${row('Net pay / Pago neto', result.net, 'net')}</table>
+    <table style="margin-top:14px">${row(tr('doc.net'), result.net, 'net')}</table>
 
-    ${employer.length ? `<h2>Paid by the company, for reference / Pagado por la empresa, de referencia</h2>
+    ${employer.length ? `<h2>${esc(tr('doc.employer'))}</h2>
     <table>${employer.map(l => row(l.name, l.amount)).join('')}</table>` : ''}
 
-    ${result.warnings.length ? `<div class="note"><strong>Notes / Notas:</strong> ${result.warnings.map(esc).join(' · ')}</div>` : ''}
-    <div class="note">Estimate calculated from the contract, before any legal obligation the company has. It is not a legal payroll document.
-      / Estimado calculado desde el contrato; no es un documento legal de nómina. Generated ${esc(generatedOn ?? new Date().toISOString().slice(0, 10))}.</div>`;
-  return page(`Payslip ${employee.name} ${periodLabel(period)}`, body);
+    ${result.warnings.length ? `<div class="note"><strong>${esc(tr('doc.notes'))}</strong> ${result.warnings.map(esc).join(' · ')}</div>` : ''}
+    <div class="note">${esc(tr('doc.payslipNote', { date: formatDate(generatedOn ?? today()) }))}</div>`;
+  return page(tr('doc.payslipTitle', { name: employee.name, period: periodLabel(period) }), body);
 }
 
-const DAY_NAMES: Record<Weekday, string> = { 1: 'Monday / Lunes', 2: 'Tuesday / Martes', 3: 'Wednesday / Miércoles', 4: 'Thursday / Jueves', 5: 'Friday / Viernes', 6: 'Saturday / Sábado', 0: 'Sunday / Domingo' };
-const PERIOD_NAME = { weekly: 'week / semana', biweekly: 'two weeks / dos semanas', semimonthly: 'half month / quincena', monthly: 'month / mes' } as const;
-const SURCHARGE_NAME: Record<string, string> = {
-  night: 'Night hour / Hora nocturna', holiday: 'Sunday or holiday hour / Hora en domingo o festivo', holidayNight: 'Night hour on a Sunday or holiday / Hora nocturna en domingo o festivo',
-  otDay: 'Overtime, day / Extra diurna', otNight: 'Overtime, night / Extra nocturna', otHolidayDay: 'Overtime, Sunday or holiday day / Extra diurna en domingo o festivo',
-  otHolidayNight: 'Overtime, Sunday or holiday night / Extra nocturna en domingo o festivo',
-};
+/** Full weekday name in the interface language (2026-01-04 was a Sunday). */
+const dayName = (d: Weekday) =>
+  new Intl.DateTimeFormat(currentLocale(), { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 4 + d)));
+const SURCHARGE_KEYS = ['night', 'holiday', 'holidayNight', 'otDay', 'otNight', 'otHolidayDay', 'otHolidayNight'];
+const surchargeName = (k: string) => (SURCHARGE_KEYS.includes(k) ? tr(`ct.sur.${k}` as MessageKey) : k);
 
 /** Printable summary of the terms of one contract version, with signature lines. It is not a legal contract. */
 export function buildContractSummaryHtml(args: { company: string; employee: Employee; contract: ContractRecord; generatedOn?: string }): string {
@@ -108,45 +102,44 @@ export function buildContractSummaryHtml(args: { company: string; employee: Empl
 
   const body = `
     <div class="head">
-      <div><h1>Contract summary / Resumen del contrato</h1><div class="muted">${esc(company)}</div></div>
-      <div class="muted" style="text-align:right">From / Desde ${esc(c.effectiveFrom)}${c.endDate ? `<br>To / Hasta ${esc(c.endDate)}` : ''}</div>
+      <div><h1>${esc(tr('doc.contract'))}</h1><div class="muted">${esc(company)}</div></div>
+      <div class="muted" style="text-align:right">${esc(tr('doc.from', { date: formatDate(c.effectiveFrom) }))}${c.endDate ? `<br>${esc(tr('doc.to', { date: formatDate(c.endDate) }))}` : ''}</div>
     </div>
     <div class="grid"><div><strong>${esc(employee.name)}</strong><div class="muted">${esc(employee.email)}</div></div>
-      <div class="muted" style="text-align:right">${esc(c.relationship === 'contractor' ? 'Contractor / Contratista' : 'Employee / Empleado')}${c.contractType ? ' · ' + esc(c.contractType) : ''}</div></div>
+      <div class="muted" style="text-align:right">${esc(relationshipName(c.relationship))}${c.contractType ? ' · ' + esc(c.contractType) : ''}</div></div>
 
-    <h2>Pay / Pago</h2>
+    <h2>${esc(tr('doc.pay'))}</h2>
     <table>
-      ${rowKV('Pay type / Tipo de pago', c.payType === 'hourly' ? `By the hour / Por hora: ${m(c.amount)}` : `Fixed amount / Monto fijo: ${m(c.amount)} per ${esc(PERIOD_NAME[c.payPeriod])}`)}
-      ${rowKV('Currency / Moneda', esc(c.currency))}
-      ${rowKV('Clocks in and out / Ficha entrada y salida', c.tracksTime ? 'Yes / Sí' : 'No')}
+      ${rowKV(tr('doc.payType'), c.payType === 'hourly' ? esc(tr('doc.byHour', { amount: formatMoney(c.amount, c.currency) })) : esc(tr('doc.fixed', { amount: formatMoney(c.amount, c.currency), period: tr(`ct.every.${c.payPeriod}` as MessageKey) })))}
+      ${rowKV(tr('doc.currency'), esc(c.currency))}
+      ${rowKV(tr('doc.clocks'), esc(c.tracksTime ? tr('common.yes') : tr('common.no')))}
     </table>
 
-    <h2>Agreed hours / Horas acordadas: ${esc(weeklyHours(c))} per week / por semana</h2>
-    <table>${order.map(d => `<tr><td>${esc(DAY_NAMES[d])}</td><td class="n">${c.schedule[d]}</td></tr>`).join('')}
-      ${c.maxDailyHours !== undefined ? rowKV('Maximum per day / Máximo por día', String(c.maxDailyHours)) : ''}</table>
+    <h2>${esc(tr('doc.agreed', { hours: weeklyHours(c) }))}</h2>
+    <table>${order.map(d => `<tr><td>${esc(dayName(d))}</td><td class="n">${c.schedule[d]}</td></tr>`).join('')}
+      ${c.maxDailyHours !== undefined ? rowKV(tr('doc.maxDay'), String(c.maxDailyHours)) : ''}</table>
 
-    <h2>Time off / Descansos</h2>
+    <h2>${esc(tr('doc.timeOff'))}</h2>
     <table>
-      ${rowKV('Vacation days per month / Días de vacaciones por mes', String(c.vacationDaysPerMonth))}
-      ${rowKV('Paid PTO hours per year / Horas de PTO pagado por año', String(c.ptoHoursPerYear))}
+      ${rowKV(tr('doc.vac'), String(c.vacationDaysPerMonth))}
+      ${rowKV(tr('doc.pto'), String(c.ptoHoursPerYear))}
     </table>
 
-    ${(sur.length || c.overtimeEligible) ? `<h2>Surcharges and overtime / Recargos y horas extra</h2>
+    ${(sur.length || c.overtimeEligible) ? `<h2>${esc(tr('doc.surTitle'))}</h2>
     <table>
-      ${sur.map(([k, v]) => rowKV(SURCHARGE_NAME[k] ?? k, `+${esc(v)} %`)).join('')}
-      ${rowKV('Night hours / Horario nocturno', `${esc(c.nightStart)} – ${esc(c.nightEnd)}`)}
-      ${rowKV('Overtime / Horas extra', c.overtimeEligible ? 'Yes / Sí' : 'No')}
+      ${sur.map(([k, v]) => rowKV(surchargeName(k), `+${esc(v)} %`)).join('')}
+      ${rowKV(tr('doc.nightHours'), `${esc(c.nightStart)} – ${esc(c.nightEnd)}`)}
+      ${rowKV(tr('doc.overtime'), esc(c.overtimeEligible ? tr('common.yes') : tr('common.no')))}
     </table>` : ''}
 
-    ${(c.deductionLines?.length ?? 0) > 0 ? `<h2>Deductions and contributions / Descuentos y aportes</h2>
-    <table>${c.deductionLines!.map(l => rowKV(l.name, `${l.mode === 'percent' ? esc(l.value) + ' %' : m(l.value) + ' / month'} · ${l.kind === 'deduction' ? 'withheld / descontado' : 'paid by the company / pagado por la empresa'} · ${l.basis === 'gross' ? 'all pay / todo el pago' : 'base pay / pago base'}`)).join('')}</table>` : ''}
+    ${(c.deductionLines?.length ?? 0) > 0 ? `<h2>${esc(tr('doc.dedTitle'))}</h2>
+    <table>${c.deductionLines!.map(l => rowKV(l.name, `${l.mode === 'percent' ? esc(l.value) + ' %' : esc(tr('doc.perMonth', { amount: formatMoney(l.value, c.currency) }))} · ${esc(l.kind === 'deduction' ? tr('doc.withheldShort') : tr('doc.companyShort'))} · ${esc(l.basis === 'gross' ? tr('doc.allPay') : tr('doc.basePay'))}`)).join('')}</table>` : ''}
 
-    ${c.note ? `<h2>Note / Nota</h2><div>${esc(c.note)}</div>` : ''}
+    ${c.note ? `<h2>${esc(tr('doc.note'))}</h2><div>${esc(c.note)}</div>` : ''}
 
     <div class="sign"><div>${esc(company)}</div><div>${esc(employee.name)}</div></div>
-    <div class="note">Summary of the terms entered in Trackly. It is not a legal contract and does not replace one.
-      / Resumen de las condiciones registradas en Trackly; no es un contrato legal ni lo reemplaza. Generated ${esc(generatedOn ?? new Date().toISOString().slice(0, 10))}.</div>`;
-  return page(`Contract ${employee.name} ${c.effectiveFrom}`, body);
+    <div class="note">${esc(tr('doc.contractNote', { date: formatDate(generatedOn ?? today()) }))}</div>`;
+  return page(tr('doc.contractTitle', { name: employee.name, date: c.effectiveFrom }), body);
 }
 
 /** Opens the document in a new window and starts the print dialog (the person can choose "Save as PDF"). Returns false if the browser blocked the window. */

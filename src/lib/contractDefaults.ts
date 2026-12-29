@@ -1,4 +1,5 @@
 import { ContractTerms, Relationship, Surcharges } from '@/types/contract';
+import { tr } from '@/i18n';
 
 export const NO_SURCHARGES: Surcharges = {
   night: 0, holiday: 0, holidayNight: 0, otDay: 0, otNight: 0, otHolidayDay: 0, otHolidayNight: 0,
@@ -12,7 +13,7 @@ export function blankContract(relationship: Relationship, effectiveFrom: string,
   return {
     effectiveFrom,
     relationship,
-    contractType: relationship === 'contractor' ? 'Service provision (contractor)' : 'Indefinite term',
+    contractType: relationship === 'contractor' ? tr('ct.type.service') : tr('ct.type.indefinite'),
     payType: relationship === 'contractor' ? 'fixed' : 'hourly',
     payPeriod: 'monthly',
     amount: 0,

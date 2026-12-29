@@ -2,6 +2,8 @@ import { TimeEntry } from '@/types/workforce';
 import {
   ContractTerms, HourKind, LeaveInput, PayAdjustment, PayPeriod, PayrollResult, Period, Weekday,
 } from '@/types/contract';
+import { tr } from '@/i18n';
+import { formatDate } from '@/lib/calculations';
 
 /**
  * Payroll estimate driven ONLY by the contract terms the company entered for the person.
@@ -64,7 +66,7 @@ const monthlyEquivalent = (t: ContractTerms) =>
 function hourValue(t: ContractTerms, warn: (m: string) => void): number {
   if (t.payType === 'hourly') return t.amount;
   const divisor = t.monthlyHoursDivisor ?? weeklyHours(t) * 52 / 12;
-  if (!divisor) { warn('A fixed-pay contract needs weekly hours (or a monthly hours divisor) to value overtime and surcharges.'); return 0; }
+  if (!divisor) { warn(tr('eng.fixedNeedsHours')); return 0; }
   return monthlyEquivalent(t) / divisor;
 }
 
@@ -122,7 +124,7 @@ export function calculatePay(input: PayrollInput): PayrollResult {
 
   // 1) worked time, minute by minute
   const { intervals, discarded } = workIntervalsDetailed(input.entries);
-  if (discarded > 0) warn(`${discarded} shift(s) with no clock-out were ignored (a punch-in left open for more than 24 hours).`);
+  if (discarded > 0) warn(tr('eng.openShifts', { n: discarded }));
   for (const [startMs, endMs] of intervals) {
     const offset = tzOffsetMs(startMs, timeZone);
     const shiftDate = fmt(startMs + offset);
@@ -130,7 +132,7 @@ export function calculatePay(input: PayrollInput): PayrollResult {
     const terms = termsFor(shiftDate);
     if (!terms) { unassigned += (endMs - startMs) / 3600000; continue; }
 
-    if (terms.endDate && shiftDate > terms.endDate) warn('Hours were worked after the contract end date.');
+    if (terms.endDate && shiftDate > terms.endDate) warn(tr('eng.afterEnd'));
     const unit = hourValue(terms, warn) / 60; // value of one ordinary minute
     const shiftWeekday = weekdayOf(shiftDate);
     const sched = terms.schedule[shiftWeekday];
@@ -170,11 +172,11 @@ export function calculatePay(input: PayrollInput): PayrollResult {
       else pay.surcharges += w * unit * pct; // fixed pay already covers the ordinary hour
     }
   }
-  if (unassigned > 0) warn('Hours were worked without an active contract version; they were not paid.');
+  if (unassigned > 0) warn(tr('eng.noVersion'));
 
   for (const [date, h] of dayHoursByDate) {
     const t = termsFor(date);
-    if (t?.maxDailyHours !== undefined && h > t.maxDailyHours + 1e-9) warn(`Worked ${r4(h)} h on ${date}, above the ${t.maxDailyHours} h daily maximum.`);
+    if (t?.maxDailyHours !== undefined && h > t.maxDailyHours + 1e-9) warn(tr('eng.overMax', { hours: r4(h), date: formatDate(date), max: t.maxDailyHours }));
   }
 
   // 2) fixed pay, prorated by day
@@ -233,7 +235,7 @@ export function calculatePay(input: PayrollInput): PayrollResult {
   const employerContributions = r4(deductionLines.filter(l => l.kind === 'employer').reduce((s, l) => s + l.amount, 0));
   const overlapping = versions.filter(v => v.effectiveFrom <= period.to && !(v.endDate && v.endDate < period.from));
   if (new Set(overlapping.map(v => JSON.stringify(v.deductionLines ?? []))).size > 1) {
-    warn('The period spans contract versions with different deductions; the one in force at the end of the period was applied to all of it.');
+    warn(tr('eng.mixedDeductions'));
   }
 
   return {
@@ -242,6 +244,6 @@ export function calculatePay(input: PayrollInput): PayrollResult {
     overtimeHours: r4(hours.otDay + hours.otNight + hours.otHolidayDay + hours.otHolidayNight),
     pay: rounded, gross, deductionLines, withheld, net: r4(gross - withheld), employerContributions,
     employerCost: r4(gross + employerContributions),
-    warnings: versions.length === 0 ? ['This person has no contract yet.'] : warnings,
+    warnings: versions.length === 0 ? [tr('eng.noContract')] : warnings,
   };
 }
