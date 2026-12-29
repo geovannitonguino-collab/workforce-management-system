@@ -8,6 +8,7 @@ import {
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
 import { buildPayslipHtml, printHtml } from '@/lib/printDocs';
 import { getToday } from '@/lib/calculations';
 import { toCsv } from '@/lib/csv';
@@ -356,6 +357,7 @@ function PersonDialog({ row, period, company, adjustments, canEdit, onClose, onO
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
   const inPeriod = adjustments.filter(a => a.date >= period.from && a.date <= period.to);
+  const [toDelete, setToDelete] = useState<(typeof inPeriod)[number] | null>(null);
 
   const add = async () => {
     const n = parseFloat(amount);
@@ -430,7 +432,7 @@ function PersonDialog({ row, period, company, adjustments, canEdit, onClose, onO
                 <span className="font-mono">{a.kind === 'deduction' ? '−' : '+'}{m(a.amount)}</span>
                 <span className="text-xs text-muted-foreground">{a.date}{a.note ? ` · ${a.note}` : ''}</span>
                 {canEdit && (
-                  <Button size="sm" variant="ghost" className="ml-auto h-7 w-7 p-0 text-destructive" aria-label="Delete" disabled={busy} onClick={() => remove(a.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  <Button size="sm" variant="ghost" className="ml-auto h-7 w-7 p-0 text-destructive" aria-label="Delete" disabled={busy} onClick={() => setToDelete(a)}><Trash2 className="h-3.5 w-3.5" /></Button>
                 )}
               </div>
             ))}
@@ -465,6 +467,11 @@ function PersonDialog({ row, period, company, adjustments, canEdit, onClose, onO
             <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
           </div>
         </div>
+        <ConfirmDeleteDialog
+          title="Delete this line? / ¿Borrar esta línea?"
+          item={toDelete && `${ADJ_LABEL[toDelete.kind]} ${toDelete.kind === 'deduction' ? '−' : '+'}${m(toDelete.amount)} · ${toDelete.date}${toDelete.note ? ` · ${toDelete.note}` : ''}`}
+          onConfirm={() => remove(toDelete!.id)}
+          onClose={() => setToDelete(null)} />
       </DialogContent>
     </Dialog>
   );

@@ -6,6 +6,7 @@ import { AMERICAS, AMERICAS_CURRENCIES, findCountry } from '@/lib/countries';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
 import { CalendarDays, Loader2, Trash2 } from 'lucide-react';
 
 const COMMON_ZONES = [
@@ -26,6 +27,7 @@ export default function CompanyCalendar() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [toDelete, setToDelete] = useState<Holiday | null>(null);
 
   const load = useCallback(async () => {
     const [org, hs] = await Promise.all([getOrgSettings(), getHolidays()]);
@@ -50,7 +52,12 @@ export default function CompanyCalendar() {
     catch { setMsg({ ok: false, text: 'That date is already in the list, or it could not be saved.' }); }
     finally { setBusy(false); }
   };
-  const remove = async (id: string) => { setBusy(true); try { await deleteHoliday(id); await load(); } finally { setBusy(false); } };
+  const remove = async (h: Holiday) => {
+    setBusy(true); setMsg(null);
+    try { await deleteHoliday(h.id); await load(); }
+    catch { setMsg({ ok: false, text: 'Could not delete the holiday. / No se pudo borrar el feriado.' }); }
+    finally { setBusy(false); }
+  };
 
   if (!loaded) return null;
   return (
@@ -94,7 +101,7 @@ export default function CompanyCalendar() {
           {holidays.map(h => (
             <span key={h.id} className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 pl-3 pr-1.5 py-0.5 text-xs">
               {formatDate(h.date)}{h.name ? ` · ${h.name}` : ''}
-              <button aria-label={`Remove ${h.date}`} className="p-1 text-destructive" disabled={busy} onClick={() => remove(h.id)}><Trash2 className="h-3 w-3" /></button>
+              <button aria-label={`Remove ${h.date}`} className="p-1 text-destructive" disabled={busy} onClick={() => setToDelete(h)}><Trash2 className="h-3 w-3" /></button>
             </span>
           ))}
         </div>
@@ -105,6 +112,11 @@ export default function CompanyCalendar() {
         </div>
       </div>
       {msg && <p className={`text-xs ${msg.ok ? 'text-success' : 'text-destructive'}`}>{msg.text}</p>}
+      <ConfirmDeleteDialog
+        title="Delete this holiday? / ¿Borrar este feriado?"
+        item={toDelete && `${formatDate(toDelete.date)}${toDelete.name ? ` · ${toDelete.name}` : ''}`}
+        onConfirm={() => remove(toDelete!)}
+        onClose={() => setToDelete(null)} />
     </div>
   );
 }

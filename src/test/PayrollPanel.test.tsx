@@ -136,6 +136,27 @@ describe('PayrollPanel', () => {
     await waitFor(() => hasText('$3,500.00'));
   });
 
+  it('deleting a commission line asks first: cancel keeps it, Delete removes it', async () => {
+    adjustments.push({ id: 'x1', employeeId: 'a', date: '2026-10-15', kind: 'commission', amount: 500, note: 'Q3' });
+    await mount(<PayrollPanel {...props} />);
+    await waitFor(() => hasText('Ana Fixed'));
+    await clickText('Ana Fixed');
+    await waitFor(() => hasText('2026-10-15 · Q3'));
+    const trash = () => document.body.querySelector('button[aria-label="Delete"]') as HTMLElement;
+    const btn = (t: string) => [...document.body.querySelectorAll('button')].find(b => b.textContent === t) as HTMLElement;
+    await click(trash());
+    await waitFor(() => hasText('¿Borrar esta línea?'));
+    expect(document.querySelector('[role="alertdialog"]')!.textContent).toContain('2026-10-15 · Q3');
+    await click(btn('Cancel / Cancelar'));
+    await waitFor(() => expect(document.querySelector('[role="alertdialog"]')).toBeNull());
+    expect(deletePayAdjustment).not.toHaveBeenCalled();
+    await click(trash());
+    await waitFor(() => hasText('¿Borrar esta línea?'));
+    await click(btn('Delete / Borrar'));
+    await waitFor(() => expect(deletePayAdjustment).toHaveBeenCalledWith('x1'));
+    expect(deletePayAdjustment).toHaveBeenCalledTimes(1);
+  });
+
   it('prints the payslip of the person in a new window, with the company name and the net pay', async () => {
     const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
     const win = { document: doc, focus: vi.fn(), print: vi.fn() };
