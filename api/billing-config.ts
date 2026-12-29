@@ -8,7 +8,7 @@ import { readConfig as readStripeConfig } from './_stripe.js';
 
 export function GET(): Response {
   const p = readPaddleConfig();
-  if (p) return json(200, { provider: 'paddle', paddle: { clientToken: p.clientToken, environment: p.environment } });
+  if (p) return json(200, { provider: 'paddle', paddle: { clientToken: p.clientToken, environment: p.environment, yearly: p.yearly !== null } });
   if (readStripeConfig()) return json(200, { provider: 'stripe' });
   return json(200, { provider: null });
 }

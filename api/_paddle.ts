@@ -13,6 +13,8 @@ export const json = (status: number, body: Record<string, unknown>) =>
 export interface PaddleConfig {
   url: string; anonKey: string; serviceKey: string; apiKey: string; webhookSecret: string;
   priceBase: string; priceSeat: string; clientToken: string; environment: 'sandbox' | 'production'; appUrl: string;
+  /** Yearly prices (base at 65 USD/month billed yearly, seat at 72 USD/year). Optional: without both, only monthly is offered. */
+  yearly: { priceBase: string; priceSeat: string } | null;
 }
 
 export function readPaddleConfig(): PaddleConfig | null {
@@ -28,7 +30,9 @@ export function readPaddleConfig(): PaddleConfig | null {
     clientToken: process.env.PADDLE_CLIENT_TOKEN ?? '',
     appUrl: process.env.APP_URL ?? 'https://trackly.geovannix.com',
   };
-  return Object.values(c).every(Boolean) ? { ...c, environment } : null;
+  if (!Object.values(c).every(Boolean)) return null;
+  const yBase = process.env.PADDLE_PRICE_BASE_USD_YEAR ?? '', ySeat = process.env.PADDLE_PRICE_SEAT_USD_YEAR ?? '';
+  return { ...c, environment, yearly: yBase && ySeat ? { priceBase: yBase, priceSeat: ySeat } : null };
 }
 
 const apiBase = (c: PaddleConfig) => (c.environment === 'production' ? 'https://api.paddle.com' : 'https://sandbox-api.paddle.com');

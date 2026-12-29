@@ -68,7 +68,9 @@ describe('Paddle server functions', () => {
   });
 
   it('config exposes only the public client token and environment', async () => {
-    expect(await config().json()).toEqual({ provider: 'paddle', paddle: { clientToken: 'test_clienttoken', environment: 'sandbox' } });
+    expect(await config().json()).toEqual({ provider: 'paddle', paddle: { clientToken: 'test_clienttoken', environment: 'sandbox', yearly: false } });
+    Object.assign(process.env, { PADDLE_PRICE_BASE_USD_YEAR: 'pri_base_y', PADDLE_PRICE_SEAT_USD_YEAR: 'pri_seat_y' });
+    expect(await config().json()).toEqual({ provider: 'paddle', paddle: { clientToken: 'test_clienttoken', environment: 'sandbox', yearly: true } });
   });
 
   it('rejects unsigned or tampered webhooks without touching the database', async () => {
@@ -132,5 +134,41 @@ describe('Paddle server functions', () => {
     expect(url).toBe('https://sandbox-api.paddle.com/subscriptions/sub_1');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toEqual({ items: [{ price_id: 'pri_base', quantity: 1 }, { price_id: 'pri_seat', quantity: 9 }], proration_billing_mode: 'do_not_bill' });
+  });
+
+  const yearlyEnv = { PADDLE_PRICE_BASE_USD_YEAR: 'pri_base_y', PADDLE_PRICE_SEAT_USD_YEAR: 'pri_seat_y' };
+  const postCheckout = (body?: object) => checkout(new Request('https://x/api', {
+    method: 'POST', headers: { Authorization: 'Bearer t', 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}),
+  }));
+
+  it('checkout yearly: uses the yearly prices, and refuses yearly while they are not configured', async () => {
+    rpc.mockResolvedValue({ data: [{ org_id: ORG, employee_count: 4, provider: null, provider_customer_id: null, status: 'trialing' }], error: null });
+    expect((await postCheckout({ cycle: 'year' })).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    Object.assign(process.env, yearlyEnv);
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: { id: 'txn_y' } }), { status: 201 }));
+    expect((await postCheckout({ cycle: 'year' })).status).toBe(200);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).items).toEqual([{ price_id: 'pri_base_y', quantity: 1 }, { price_id: 'pri_seat_y', quantity: 4 }]);
+    // no body or anything else stays monthly
+    await postCheckout({ cycle: 'weekly' });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).items).toEqual([{ price_id: 'pri_base', quantity: 1 }, { price_id: 'pri_seat', quantity: 4 }]);
+  });
+
+  it('yearly seat sync: more people are charged now (prorated), fewer people are not refunded', async () => {
+    Object.assign(process.env, yearlyEnv);
+    const yearlySub = (seats: number) => new Response(JSON.stringify({ data: { id: 'sub_y', items: [{ price: { id: 'pri_base_y' }, quantity: 1 }, { price: { id: 'pri_seat_y' }, quantity: seats }] } }));
+    const run = () => syncSeats(new Request('https://x/api', { headers: { Authorization: 'Bearer cron-secret' } }));
+
+    rpc.mockResolvedValue({ data: [{ provider_subscription_id: 'sub_y', status: 'active', employee_count: 12 }], error: null });
+    fetchMock.mockResolvedValueOnce(yearlySub(10)).mockResolvedValueOnce(new Response(JSON.stringify({ data: {} })));
+    expect(await (await run()).json()).toEqual({ updated: 1, failed: 0 });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ items: [{ price_id: 'pri_base_y', quantity: 1 }, { price_id: 'pri_seat_y', quantity: 12 }], proration_billing_mode: 'prorated_immediately' });
+
+    fetchMock.mockReset();
+    rpc.mockResolvedValue({ data: [{ provider_subscription_id: 'sub_y', status: 'active', employee_count: 8 }], error: null });
+    fetchMock.mockResolvedValueOnce(yearlySub(10)).mockResolvedValueOnce(new Response(JSON.stringify({ data: {} })));
+    await run();
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).proration_billing_mode).toBe('do_not_bill');
   });
 });

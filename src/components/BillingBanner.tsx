@@ -18,6 +18,7 @@ const CARD_ERRORS: Record<string, string> = {
   no_card_subscription: 'There is no card subscription yet. / Aún no hay una suscripción con tarjeta.',
   not_allowed: 'Only a director can manage payments. / Solo un director puede gestionar los pagos.',
   checkout_failed: 'Could not open the payment page. Try again. / No se pudo abrir la página de pago.',
+  yearly_not_available: 'The yearly plan is not available yet. / El plan anual aún no está disponible.',
 };
 
 /** Admin-only plan/usage strip, with card payment through Stripe when it is configured. */
@@ -64,7 +65,9 @@ export default function BillingBanner() {
   else message = b.currentPeriodEnd ? `Subscription active until ${formatDate(b.currentPeriodEnd)}.` : 'Subscription active.';
   if (!warn && b.maxEmployees && b.employeeCount >= b.maxEmployees) message += ' Employee limit reached.';
 
-  const paysByCard = provider !== null && provider === cfg.provider;
+  // a canceled card subscription can be paid again, so it gets the pay buttons, not "Manage billing"
+  const paysByCard = provider !== null && provider === cfg.provider && (b.status === 'active' || b.status === 'past_due');
+  const yearly = cfg.provider === 'paddle' && cfg.paddle?.yearly === true;
 
   return (
     <div className={`stat-card space-y-2 ${warn ? 'border-secondary/50 bg-accent/50' : ''}`}>
@@ -80,9 +83,16 @@ export default function BillingBanner() {
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Manage billing / Administrar pago
             </Button>
           ) : (
-            <Button size="sm" className="h-8 gap-1" disabled={busy} onClick={() => go(startCardCheckout)}>
-              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Pay by card (USD) / Pagar con tarjeta
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" className="h-8 gap-1" disabled={busy} onClick={() => go(c => startCardCheckout(c, 'month'))}>
+                {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {yearly ? 'Pay monthly / Pagar mensual' : 'Pay by card (USD) / Pagar con tarjeta'}
+              </Button>
+              {yearly && (
+                <Button size="sm" variant="secondary" className="h-8 gap-1" disabled={busy} onClick={() => go(c => startCardCheckout(c, 'year'))}>
+                  Pay yearly, save 168 USD / Pagar anual, ahorra 168 USD
+                </Button>
+              )}
+            </div>
           )
         )}
         <button type="button" className="text-xs text-primary underline shrink-0" onClick={() => setPlansOpen(true)}>Change plan</button>

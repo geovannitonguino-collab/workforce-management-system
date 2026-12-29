@@ -1,5 +1,5 @@
 /** Versión vigente. Súbela cuando cambie el texto: todos tendrán que volver a aceptar. */
-export const TERMS_VERSION = '2026-12-29';
+export const TERMS_VERSION = '2026-12-29.2';
 export const CONTACT_EMAIL = 'contacto@geovannix.com';
 
 /**
@@ -25,7 +25,7 @@ export const LEGAL_CONFIG: {
 const PROVIDER_ES = `Geovannix, nombre comercial de ${LEGAL_CONFIG.providerName ?? '[COMPLETAR: nombre completo]'}, persona natural domiciliada en Colombia`;
 const PROVIDER_EN = `Geovannix, the trade name of ${LEGAL_CONFIG.providerName ?? '[COMPLETE: full name]'}, an individual based in Colombia`;
 /** Precio vigente (el mismo configurado en Paddle). */
-const PRICE = { base: 79, seat: 6, trialDays: 14, graceDays: 7 };
+const PRICE = { base: 79, baseYearly: 780, seat: 6, trialDays: 14, graceDays: 7 };
 
 export type Lang = 'es' | 'en';
 export interface LegalSection { title: string; body: string[] }
@@ -58,10 +58,10 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'Puedes pedirnos exportar o eliminar los datos de tu organización escribiendo a ' + CONTACT_EMAIL + '. Algunos registros pueden conservarse por el tiempo que la ley exija.',
       ] },
       { title: '6. Precio, cobro y cancelación', body: [
-        `Precio: ${PRICE.base} USD al mes por organización, más ${PRICE.seat} USD al mes por cada persona registrada en la cuenta. Los impuestos que correspondan según el país del cliente están incluidos en ese precio. Cada organización nueva tiene ${PRICE.trialDays} días de prueba gratuita, sin tarjeta.`,
-        'El cobro es mensual y por adelantado. Si durante el mes cambia el número de personas, el ajuste se refleja en el siguiente cobro, sin cobros parciales en el momento.',
+        `Precio: plan mensual de ${PRICE.base} USD al mes por organización, o plan anual de ${PRICE.baseYearly} USD al año por organización (equivale a ${PRICE.baseYearly / 12} USD al mes); en ambos, ${PRICE.seat} USD al mes por cada persona registrada en la cuenta (${PRICE.seat * 12} USD al año en el plan anual). Los impuestos que correspondan según el país del cliente están incluidos en ese precio. Cada organización nueva tiene ${PRICE.trialDays} días de prueba gratuita, sin tarjeta.`,
+        'El cobro es por adelantado, cada mes o cada año según el plan elegido. En el plan mensual, si cambia el número de personas, el ajuste se refleja en el siguiente cobro. En el plan anual, si se agregan personas, se cobra en ese momento la parte proporcional de lo que falta del año; si se retiran, no hay devolución y el siguiente cobro anual se hace con el nuevo número.',
         'Nuestro proceso de compra lo realiza nuestro revendedor en línea Paddle.com. Paddle.com es el comerciante registrado (Merchant of Record) de todos nuestros pedidos: emite la factura, cobra los impuestos que correspondan y atiende las consultas sobre el cobro y las devoluciones. Al pagar también aceptas los términos para compradores de Paddle (paddle.com/legal/checkout-buyer-terms). Algunas organizaciones pueden contratar por acuerdo y factura aparte; en ese caso aplican las condiciones de ese acuerdo.',
-        'Puedes cancelar en cualquier momento desde "Administrar pago". La cancelación aplica al final del mes ya pagado: hasta esa fecha conservas el acceso y después no se vuelve a cobrar.',
+        'Puedes cancelar en cualquier momento desde "Administrar pago". La cancelación aplica al final del período ya pagado (mes o año): hasta esa fecha conservas el acceso y después no se vuelve a cobrar.',
         `Si un pago falla, tienes ${PRICE.graceDays} días para actualizar la tarjeta. Pasado ese plazo la cuenta queda como plan vencido: las personas siguen registrando horas y pidiendo permisos, pero no se pueden agregar personas nuevas hasta que se pague.`,
         'Si cambiamos el precio, te avisaremos con al menos 30 días de anticipación; el nuevo precio aplica desde el siguiente cobro después de ese aviso.',
         'Reembolsos: consulta la Política de Reembolsos (trackly.geovannix.com/refunds).',
@@ -111,10 +111,10 @@ export const TERMS: Record<Lang, LegalDoc> = {
         'You can ask us to export or delete your organization\'s data by writing to ' + CONTACT_EMAIL + '. Some records may be kept for as long as the law requires.',
       ] },
       { title: '6. Pricing, billing and cancellation', body: [
-        `Price: ${PRICE.base} USD per month per organization, plus ${PRICE.seat} USD per month for each person registered in the account. Any taxes due in the customer's country are included in that price. Each new organization gets a ${PRICE.trialDays}-day free trial, with no card required.`,
-        'Billing is monthly and in advance. If the number of people changes during the month, the change is reflected in the next charge, with no partial charges at that moment.',
+        `Price: monthly plan at ${PRICE.base} USD per month per organization, or yearly plan at ${PRICE.baseYearly} USD per year per organization (the same as ${PRICE.baseYearly / 12} USD a month); on both, ${PRICE.seat} USD per month for each person registered in the account (${PRICE.seat * 12} USD a year on the yearly plan). Any taxes due in the customer's country are included in that price. Each new organization gets a ${PRICE.trialDays}-day free trial, with no card required.`,
+        'Billing is in advance, every month or every year depending on the plan chosen. On the monthly plan, if the number of people changes, the change is reflected in the next charge. On the yearly plan, people added are charged right away for the prorated part of the year that is left; people removed are not refunded and the next yearly charge uses the new number.',
         'Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders: it issues the invoice, collects any applicable taxes and handles billing and refund inquiries. By paying you also accept Paddle\'s buyer terms (paddle.com/legal/checkout-buyer-terms). Some organizations may contract under a separate agreement and invoice; in that case the terms of that agreement apply.',
-        'You can cancel at any time from "Manage billing". Cancellation takes effect at the end of the month already paid: you keep access until then and are not charged again.',
+        'You can cancel at any time from "Manage billing". Cancellation takes effect at the end of the period already paid (month or year): you keep access until then and are not charged again.',
         `If a payment fails, you have ${PRICE.graceDays} days to update your card. After that the account is treated as an expired plan: people can still record hours and request leave, but no new people can be added until payment is made.`,
         'If we change the price, we will notify you at least 30 days in advance; the new price applies from the next charge after that notice.',
         'Refunds: see the Refund Policy (trackly.geovannix.com/refunds).',
@@ -238,9 +238,9 @@ export const REFUNDS: Record<Lang, LegalDoc> = {
       { title: '1. Prueba gratuita antes de pagar', body: [
         `Cada organización nueva tiene ${PRICE.trialDays} días de prueba gratuita, sin tarjeta, para comprobar que Trackly le sirve antes del primer cobro.`,
       ] },
-      { title: '2. Sin reembolso por meses ya cobrados', body: [
-        'La suscripción se cobra mes a mes por adelantado. No reembolsamos los meses ya cobrados, ni total ni parcialmente, incluido el mes en curso cuando se cancela.',
-        'Puedes cancelar en cualquier momento desde "Administrar pago": conservas el acceso hasta el final del mes pagado y no se vuelve a cobrar.',
+      { title: '2. Sin reembolso por períodos ya cobrados', body: [
+        'La suscripción se cobra por adelantado, cada mes o cada año según el plan. No reembolsamos los períodos ya cobrados, ni total ni parcialmente, incluido el mes o el año en curso cuando se cancela. Tampoco se reembolsa el cobro proporcional por personas agregadas en el plan anual.',
+        'Puedes cancelar en cualquier momento desde "Administrar pago": conservas el acceso hasta el final del período pagado y no se vuelve a cobrar.',
       ] },
       { title: '3. Excepciones', body: [
         'Revisaremos y, si corresponde, devolveremos el dinero en caso de un cobro duplicado o un cobro hecho por error nuestro.',
@@ -259,9 +259,9 @@ export const REFUNDS: Record<Lang, LegalDoc> = {
       { title: '1. Free trial before paying', body: [
         `Every new organization gets a ${PRICE.trialDays}-day free trial, with no card required, to check that Trackly works for it before the first charge.`,
       ] },
-      { title: '2. No refunds for months already charged', body: [
-        'The subscription is charged monthly in advance. We do not refund months already charged, in full or in part, including the current month when you cancel.',
-        'You can cancel at any time from "Manage billing": you keep access until the end of the paid month and are not charged again.',
+      { title: '2. No refunds for periods already charged', body: [
+        'The subscription is charged in advance, every month or every year depending on the plan. We do not refund periods already charged, in full or in part, including the current month or year when you cancel. The prorated charge for people added on the yearly plan is not refunded either.',
+        'You can cancel at any time from "Manage billing": you keep access until the end of the paid period and are not charged again.',
       ] },
       { title: '3. Exceptions', body: [
         'We will review and, where appropriate, refund a duplicate charge or a charge made in error on our side.',

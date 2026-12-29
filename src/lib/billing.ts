@@ -1,7 +1,8 @@
 import { supabase } from '@/lib/supabase';
 
 export type CardProvider = 'paddle' | 'stripe';
-export interface BillingConfig { provider: CardProvider | null; paddle?: { clientToken: string; environment: 'sandbox' | 'production' } }
+export interface BillingConfig { provider: CardProvider | null; paddle?: { clientToken: string; environment: 'sandbox' | 'production'; yearly?: boolean } }
+export type BillingCycle = 'month' | 'year';
 
 /** Which card provider the server has configured (no secret keys are ever sent to the browser). */
 export async function billingConfig(): Promise<BillingConfig> {
@@ -22,11 +23,15 @@ export async function billingProvider(): Promise<string | null> {
   return ((data[0] as { provider?: string | null }).provider) ?? null;
 }
 
-async function post(path: string): Promise<Record<string, unknown>> {
+async function post(path: string, body?: Record<string, unknown>): Promise<Record<string, unknown>> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) return { error: 'not_signed_in' };
-  const r = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
   return (await r.json().catch(() => ({ error: 'error' }))) as Record<string, unknown>;
 }
 
@@ -57,15 +62,15 @@ function loadPaddle(cfg: NonNullable<BillingConfig['paddle']>): Promise<PaddleJs
   return paddleReady;
 }
 
-/** Starts a card payment: base price + one seat per person (USD, monthly). Returns an error code or null. */
-export async function startCardCheckout(cfg: BillingConfig): Promise<string | null> {
+/** Starts a card payment: base price + one seat per person (USD, monthly or yearly on Paddle). Returns an error code or null. */
+export async function startCardCheckout(cfg: BillingConfig, cycle: BillingCycle = 'month'): Promise<string | null> {
   if (cfg.provider === 'stripe') {
     const r = await post('/api/stripe-checkout');
     if (typeof r.url === 'string') { window.location.assign(r.url); return null; }
     return String(r.error ?? 'error');
   }
   if (cfg.provider === 'paddle' && cfg.paddle) {
-    const r = await post('/api/paddle-checkout');
+    const r = await post('/api/paddle-checkout', { cycle });
     if (typeof r.transactionId !== 'string') return String(r.error ?? 'error');
     try {
       const P = await loadPaddle(cfg.paddle);
