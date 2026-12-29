@@ -86,6 +86,13 @@ describe('Paddle server functions', () => {
     }));
   });
 
+  it('a canceled subscription ends access on its cancel date, not on the old renewal date', async () => {
+    await webhook(hook({ ...subEvent({ status: 'canceled', canceled_at: '2026-12-29T01:30:00Z', current_billing_period: null, next_billed_at: null }), event_type: 'subscription.canceled' }));
+    expect(rpc).toHaveBeenCalledWith('service', 'billing_apply_event', expect.objectContaining({
+      p_status: 'canceled', p_period_end: '2026-12-29T01:30:00Z', p_canceled_at: '2026-12-29T01:30:00Z',
+    }));
+  });
+
   it('ignores event types it does not handle, and answers 500 so Paddle retries when the database fails', async () => {
     expect(await (await webhook(hook({ ...subEvent(), event_type: 'transaction.completed' }))).json()).toEqual({ received: true, ignored: true });
     rpc.mockResolvedValue({ data: null, error: { message: 'boom' } });

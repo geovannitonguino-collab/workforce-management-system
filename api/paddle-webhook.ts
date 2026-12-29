@@ -40,7 +40,9 @@ export async function POST(request: Request): Promise<Response> {
     const { error } = await db.rpc('billing_apply_event', {
       p_provider: 'paddle', p_event_id: event.event_id, p_event_type: event.event_type, p_org: org,
       p_customer: sub.customer_id, p_subscription: sub.id, p_status: sub.status,
-      p_period_end: periodEnd(sub), p_canceled_at: sub.canceled_at ?? null,
+      // a canceled subscription has no billing period: access ends when it was canceled, not on the old renewal date
+      p_period_end: sub.status === 'canceled' ? (sub.canceled_at ?? new Date().toISOString()) : periodEnd(sub),
+      p_canceled_at: sub.canceled_at ?? null,
     });
     if (error) throw new Error(`apply failed: ${error.message}`);
     console.info(`paddle webhook ${event.event_type} applied (status ${sub.status})`);
