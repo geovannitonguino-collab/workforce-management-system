@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { PRICE } from '@/lib/pricing';
+import { PRIVACY, REFUNDS, TERMS } from '@/lib/legal';
 
 vi.mock('@/lib/provider', () => ({ requestTrial: vi.fn() }));
 import { Landing } from '@/pages/Marketing';
@@ -33,5 +34,16 @@ describe('free trial length', () => {
     render(<MemoryRouter><Landing /></MemoryRouter>);
     expect(screen.getAllByText(new RegExp(`${PRICE.trialDays}(-day| días)`)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/14(-day| días)/)).toBeNull();
+  });
+
+  it('the Terms and the refund policy say the same number of days, in both languages', () => {
+    for (const lang of ['es', 'en'] as const) {
+      for (const doc of [TERMS, REFUNDS]) {
+        const text = JSON.stringify(doc[lang]);
+        expect(text).toMatch(new RegExp(`${PRICE.trialDays}(-day| días)`));
+        expect(text).not.toMatch(/14(-day| días)/);
+      }
+      expect(JSON.stringify(PRIVACY[lang])).not.toMatch(/14(-day| días)/);
+    }
   });
 });

@@ -1,4 +1,6 @@
 /** Versión vigente. Súbela cuando cambie el texto: todos tendrán que volver a aceptar. */
+import { PRICE as APP_PRICE } from './pricing';
+
 export const TERMS_VERSION = '2026-12-29.2';
 export const CONTACT_EMAIL = 'contacto@geovannix.com';
 
@@ -24,8 +26,8 @@ export const LEGAL_CONFIG: {
 
 const PROVIDER_ES = `Geovannix, nombre comercial de ${LEGAL_CONFIG.providerName ?? '[COMPLETAR: nombre completo]'}, persona natural domiciliada en Colombia`;
 const PROVIDER_EN = `Geovannix, the trade name of ${LEGAL_CONFIG.providerName ?? '[COMPLETE: full name]'}, an individual based in Colombia`;
-/** Precio vigente (el mismo configurado en Paddle). */
-const PRICE = { base: 79, baseYearly: 780, seat: 6, trialDays: 14, graceDays: 7 };
+/** Precio vigente (el mismo configurado en Paddle). Los días de prueba salen de la misma constante que usa la app. */
+const PRICE = { base: 79, baseYearly: 780, seat: 6, trialDays: APP_PRICE.trialDays, graceDays: 7 };
 
 export type Lang = 'es' | 'en';
 export interface LegalSection { title: string; body: string[] }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { PRICE } from '@/lib/pricing';
 import { useAuth } from '@/lib/auth';
 import { needsSecondStep } from '@/lib/mfa';
 import {
@@ -226,7 +227,7 @@ function ManageDialog({ org, onClose, onChanged }: { org: ProviderOrg; onClose: 
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [days, setDays] = useState('14');
+  const [days, setDays] = useState(String(PRICE.trialDays));
   const [pay, setPay] = useState({ start: getToday(), end: getToday(), amount: '', currency: 'USD', reference: '', note: '' });
   const [suspendReason, setSuspendReason] = useState('');
   const [lockReason, setLockReason] = useState('');
