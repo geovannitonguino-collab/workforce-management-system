@@ -16,6 +16,7 @@ import ContractDialog from '@/components/ContractDialog';
 import PayrollPanel from '@/components/PayrollPanel';
 import CompanyCalendar from '@/components/CompanyCalendar';
 import ShiftSchedule from '@/components/ShiftSchedule';
+import ShiftCompliance from '@/components/ShiftCompliance';
 import { Users, DollarSign, Download, PlusCircle, Edit, FileText, Clock, CheckCircle2, XCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { useT } from '@/i18n';
 import { leaveCategoryName, roleName } from '@/i18n/labels';
@@ -147,6 +148,8 @@ export default function AdminDashboard({ currentEmployee, onEmployeeChange }: Pr
       )}
 
       <ShiftSchedule employees={employees} currentEmployee={currentEmployee} isDirector={isDirector} />
+
+      <ShiftCompliance employees={employees} />
 
       <PayrollPanel employees={employees} currentEmployee={currentEmployee} isDirector={isDirector}
         onOpenContract={setContractFor} reloadKey={reloadKey} />

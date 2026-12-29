@@ -135,3 +135,15 @@ export async function copyPreviousWeek(monday: string): Promise<{ copied: number
   const row = (Array.isArray(data) ? data[0] : data) as { copied?: number; skipped?: number } | null;
   return { copied: Number(row?.copied ?? 0), skipped: Number(row?.skipped ?? 0) };
 }
+
+/** Minutes of grace before a late arrival or early departure counts (set by the director, 10 by default). */
+export async function getShiftGrace(): Promise<number> {
+  const { data, error } = await supabase.from('organizations').select('shift_grace_minutes').maybeSingle();
+  if (error || !data) return 10;
+  const n = Number((data as { shift_grace_minutes?: number }).shift_grace_minutes);
+  return Number.isFinite(n) ? n : 10;
+}
+export async function setShiftGrace(minutes: number): Promise<void> {
+  const { error } = await supabase.rpc('set_shift_grace', { p_minutes: minutes });
+  if (error) throw error;
+}

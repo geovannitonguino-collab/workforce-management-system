@@ -23,6 +23,8 @@ vi.mock('@/lib/store', () => ({
   deleteHoliday: (id: string) => deleteHoliday(id),
 }));
 
+vi.mock('@/lib/shifts', () => ({ getShiftGrace: vi.fn(async () => 10), setShiftGrace: vi.fn(async () => undefined) }));
+
 import CompanyCalendar from '@/components/CompanyCalendar';
 import { setLang, translate, type Lang } from '@/i18n';
 import { formatDate } from '@/lib/calculations';

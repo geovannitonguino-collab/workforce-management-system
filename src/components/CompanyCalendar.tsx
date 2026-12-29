@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { addHoliday, deleteHoliday, getHolidays, getOrgSettings, setOrgSettings } from '@/lib/store';
+import { getShiftGrace, setShiftGrace } from '@/lib/shifts';
 import type { Holiday } from '@/lib/store';
 import { formatDate } from '@/lib/calculations';
 import { AMERICAS_CURRENCIES, findCountry } from '@/lib/countries';
@@ -32,9 +33,12 @@ export default function CompanyCalendar() {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [toDelete, setToDelete] = useState<Holiday | null>(null);
+  const [grace, setGrace] = useState('10');
+  const [graceMsg, setGraceMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const [org, hs] = await Promise.all([getOrgSettings(), getHolidays()]);
+    const [org, hs, g] = await Promise.all([getOrgSettings(), getHolidays(), getShiftGrace()]);
+    setGrace(String(g));
     if (org) { setTz(org.timeZone); setCountry(countryDisplay(org.country ?? '')); setCurrency(org.defaultCurrency ?? ''); }
     setHolidays(hs);
     setLoaded(true);
@@ -48,6 +52,14 @@ export default function CompanyCalendar() {
       const m = String((e as { message?: string })?.message ?? '');
       setMsg({ ok: false, text: m.includes('time zone') ? t('cal.badZone') : m.includes('currency') ? t('cal.badCurrency') : errorText(e, 'cal.saveFailed') });
     } finally { setBusy(false); }
+  };
+  const saveGrace = async () => {
+    const n = Number(grace);
+    if (!/^\d+$/.test(grace.trim()) || n > 120) { setGraceMsg({ ok: false, text: t('grace.bad') }); return; }
+    setBusy(true); setGraceMsg(null);
+    try { await setShiftGrace(n); setGraceMsg({ ok: true, text: t('grace.saved') }); }
+    catch (e) { setGraceMsg({ ok: false, text: errorText(e, 'grace.failed') }); }
+    finally { setBusy(false); }
   };
   const add = async () => {
     if (!date) return;
@@ -97,6 +109,19 @@ export default function CompanyCalendar() {
         </div>
       </div>
       <Button size="sm" onClick={saveSettings} disabled={busy}>{busy && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />} {t('cal.saveSettings')}</Button>
+
+      <div className="space-y-2 border-t border-border/60 pt-3">
+        <p className="text-sm font-medium">{t('grace.title')}</p>
+        <p className="text-xs text-muted-foreground">{t('grace.intro')}</p>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="w-40">
+            <Label htmlFor="shift-grace" className="text-xs">{t('grace.minutes')}</Label>
+            <Input id="shift-grace" className="h-8" inputMode="numeric" value={grace} maxLength={3} onChange={e => setGrace(e.target.value)} />
+          </div>
+          <Button size="sm" variant="outline" onClick={saveGrace} disabled={busy}>{t('grace.save')}</Button>
+        </div>
+        {graceMsg && <p className={`text-xs ${graceMsg.ok ? 'text-success' : 'text-destructive'}`} role="status">{graceMsg.text}</p>}
+      </div>
 
       <div className="space-y-2 border-t border-border/60 pt-3">
         <p className="text-sm font-medium">{t('cal.holidays')}</p>
