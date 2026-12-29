@@ -144,7 +144,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
   es: {
     title: 'Política de Privacidad',
     updated: 'Última actualización: 29 de diciembre de 2026',
-    intro: 'Aquí explicamos qué datos guarda Trackly, para qué los usa, con quién los comparte y cómo puedes ejercer tus derechos sobre ellos. Trackly se ofrece en todo el continente americano, así que esta política sigue los principios que tienen en común las leyes de protección de datos de la región, como las de Colombia, México, Brasil, Argentina, Chile, Perú, Canadá y las leyes estatales de EE. UU.',
+    intro: 'Aquí explicamos qué datos guarda Trackly, para qué los usa, con quién los comparte y cómo puedes ejercer tus derechos sobre ellos. Trackly se ofrece en todo el continente americano, así que esta política sigue los principios que tienen en común las leyes de protección de datos de la región y no limita los derechos que te da la ley de tu país.',
     sections: [
       { title: '1. Quién es responsable', body: [
         'Tu empleador (la organización) decide qué datos de su personal se registran y para qué: es el responsable del tratamiento. Geovannix es el encargado del tratamiento: usa esos datos por cuenta de la organización y solo para prestar Trackly.',
@@ -177,7 +177,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       ] },
       { title: '8. Tus derechos', body: [
         'Según tu país, puedes solicitar acceso, rectificación, actualización, eliminación, oposición, portabilidad, limitación o revocar tu autorización. Para ejercerlos escribe a ' + CONTACT_EMAIL + ' indicando tu organización; si la solicitud corresponde a tu empleador, la trasladaremos o te indicaremos cómo dirigirla.',
-        'Puedes reclamar ante la autoridad de protección de datos de tu país (por ejemplo, la SIC en Colombia, la autoridad competente en México, la ANPD en Brasil o la AAIP en Argentina).',
+        'Puedes reclamar ante la autoridad de protección de datos de tu país. En Colombia es la Superintendencia de Industria y Comercio (SIC).',
       ] },
       { title: '9. Menores', body: ['El servicio está dirigido a personal en edad laboral. No lo ofrecemos a menores de edad que no puedan trabajar legalmente.'] },
       { title: '10. Cambios', body: ['Podemos actualizar esta política. Si el cambio es relevante, te pediremos aceptar la nueva versión.'] },
@@ -187,7 +187,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
   en: {
     title: 'Privacy Policy',
     updated: 'Last updated: December 29, 2026',
-    intro: 'This page explains what data Trackly keeps, what it is used for, who it is shared with and how you can exercise your rights over it. Trackly is offered across the Americas, so this policy follows the principles shared by the region\'s data protection laws, such as those of Colombia, Mexico, Brazil, Argentina, Chile, Peru, Canada and US state laws.',
+    intro: 'This page explains what data Trackly keeps, what it is used for, who it is shared with and how you can exercise your rights over it. Trackly is offered across the Americas, so this policy follows the principles shared by the region\'s data protection laws and does not limit the rights the law of your country gives you.',
     sections: [
       { title: '1. Who is responsible', body: [
         'Your employer (the organization) decides which staff data is recorded and why: it is the controller. Geovannix is the processor: it uses that data on the organization\'s behalf and only to provide Trackly.',
@@ -220,7 +220,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
       ] },
       { title: '8. Your rights', body: [
         'Depending on your country, you may request access, rectification, update, deletion, objection, portability, restriction, or withdraw your consent. To exercise them write to ' + CONTACT_EMAIL + ' naming your organization; if the request belongs to your employer we will forward it or tell you how to direct it.',
-        'You may complain to your country\'s data protection authority (for example the SIC in Colombia, the competent authority in Mexico, the ANPD in Brazil or the AAIP in Argentina).',
+        'You may complain to your country\'s data protection authority. In Colombia it is the Superintendence of Industry and Commerce (SIC).',
       ] },
       { title: '9. Minors', body: ['The service is aimed at working-age staff. We do not offer it to minors who cannot legally work.'] },
       { title: '10. Changes', body: ['We may update this policy. If the change is material, we will ask you to accept the new version.'] },
