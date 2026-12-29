@@ -6,7 +6,8 @@ export const PRICE = {
   baseYearlyPerMonth: 65,
   /** per person per month, on both plans */
   seat: 6,
-  trialDays: 14,
+  /** free trial for new companies; must match plans.trial_days of the 'trial' plan (see supabase/migrations) */
+  trialDays: 30,
 };
 
 /** What a year on the yearly plan saves against twelve monthly payments, for any team size. */
