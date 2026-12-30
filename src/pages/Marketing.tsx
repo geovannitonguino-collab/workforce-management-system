@@ -19,8 +19,8 @@ type Cycle = 'month' | 'year';
 const T = {
   es: {
     nav: { pricing: 'Precios', signIn: 'Iniciar sesión' },
-    heroA: 'Horas claras.', heroB: 'Nómina sin sorpresas.',
-    heroSub: 'Trackly es el control de horas, permisos y nómina para empresas pequeñas y medianas. Tu equipo marca entrada y salida desde el celular, tú apruebas y sabes cuánto pagar.',
+    heroA: 'Control de asistencia y nómina', heroB: 'para empresas en toda América.',
+    heroSub: 'Trackly es la app de control de horas, asistencia, permisos y estimación de nómina para pymes de toda América. Tu equipo marca entrada y salida desde el celular, tú apruebas y sabes cuánto pagar, sin sorpresas.',
     trial: `Pedir prueba gratis de ${PRICE.trialDays} días`, trialNote: 'Sin tarjeta. Te creamos la cuenta y te ayudamos a cargar a tu equipo.',
     featuresTitle: 'Lo que hace Trackly',
     americasTitle: 'Para empresas en toda América',
@@ -63,8 +63,8 @@ const T = {
   },
   en: {
     nav: { pricing: 'Pricing', signIn: 'Sign in' },
-    heroA: 'Clear hours.', heroB: 'No payroll surprises.',
-    heroSub: 'Trackly is time tracking, leave and payroll for small and mid-sized businesses. Your team clocks in and out from their phone, you approve and know what to pay.',
+    heroA: 'Time tracking and payroll', heroB: 'for businesses across the Americas.',
+    heroSub: 'Trackly is the time clock, attendance, leave and payroll estimate app for small and mid-sized businesses across the Americas. Your team clocks in and out from their phone, you approve and know what to pay, with no surprises.',
     trial: `Request a ${PRICE.trialDays}-day free trial`, trialNote: 'No card needed. We set up your account and help you add your team.',
     featuresTitle: 'What Trackly does',
     americasTitle: 'Built for businesses across the Americas',

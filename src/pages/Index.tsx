@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getEmployees, getOrganizationName } from '@/lib/store';
 import { AppView, Employee, NotificationLink, isDirectorRole, waitsForActivation } from '@/types/workforce';
 import { formatDate } from '@/lib/calculations';
-import EmployeeDashboard from '@/components/EmployeeDashboard';
-import AdminDashboard from '@/components/AdminDashboard';
 import { useAuth } from '@/lib/auth';
 import Login from '@/pages/Login';
 import { Landing } from '@/pages/Marketing';
@@ -24,6 +22,11 @@ import TracklyLogo from '@/components/TracklyLogo';
 import LanguageToggle from '@/components/LanguageToggle';
 import { CONTACT_EMAIL } from '@/lib/legal';
 import { useT } from '@/i18n';
+
+// the dashboards are most of the code: loaded only once someone signs in, so the public pages stay light
+const EmployeeDashboard = lazy(() => import('@/components/EmployeeDashboard'));
+const AdminDashboard = lazy(() => import('@/components/AdminDashboard'));
+const DashboardLoading = () => <div className="flex justify-center py-20 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>;
 
 export default function Index() {
   const { session, loading: authLoading, recovering, signOut, linkError } = useAuth();
@@ -167,9 +170,9 @@ export default function Index() {
             onSignOut={signOut}
           />
         ) : view === 'employee' && currentEmployee ? (
-          <EmployeeDashboard employee={currentEmployee} onEmployeeUpdate={async () => setEmployees(await getEmployees())} />
+          <Suspense fallback={<DashboardLoading />}><EmployeeDashboard employee={currentEmployee} onEmployeeUpdate={async () => setEmployees(await getEmployees())} /></Suspense>
         ) : view === 'admin' ? (
-          <AdminDashboard currentEmployee={currentEmployee} onEmployeeChange={async () => setEmployees(await getEmployees())} />
+          <Suspense fallback={<DashboardLoading />}><AdminDashboard currentEmployee={currentEmployee} onEmployeeChange={async () => setEmployees(await getEmployees())} /></Suspense>
         ) : (
           <p className="text-muted-foreground text-center py-20">{t('shell.notLinked')}</p>
         )}
