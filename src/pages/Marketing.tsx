@@ -47,7 +47,7 @@ const T = {
       { q: '¿Sirve para la nómina legal?', a: 'Trackly calcula estimaciones con las reglas que configuras. No reemplaza a tu contador ni la nómina electrónica oficial de tu país.' },
       { q: '¿Dónde están mis datos?', a: 'En servidores de Estados Unidos, cifrados en tránsito y separados por empresa. Nunca vendemos datos.' },
     ],
-    footer: { terms: 'Términos', privacy: 'Privacidad', refunds: 'Reembolsos', contact: 'Contacto' },
+    footer: { terms: 'Términos', privacy: 'Privacidad', refunds: 'Reembolsos', contact: 'Contacto', productOf: 'Trackly es un producto de', newTab: '(se abre en una pestaña nueva)' },
     form: {
       title: 'Pide tu prueba gratis', sub: `${PRICE.trialDays} días con todas las funciones, sin tarjeta. Te escribimos en menos de un día hábil para crear tu cuenta.`,
       name: 'Tu nombre', company: 'Empresa', email: 'Correo de trabajo', team: 'Personas en tu equipo', country: 'País (opcional)', message: '¿Algo que debamos saber? (opcional)',
@@ -88,7 +88,7 @@ const T = {
       { q: 'Is it legal payroll?', a: 'Trackly calculates estimates from the rules you set. It does not replace your accountant or your country\'s official payroll filing.' },
       { q: 'Where is my data?', a: 'On servers in the United States, encrypted in transit and kept separate per company. We never sell data.' },
     ],
-    footer: { terms: 'Terms', privacy: 'Privacy', refunds: 'Refunds', contact: 'Contact' },
+    footer: { terms: 'Terms', privacy: 'Privacy', refunds: 'Refunds', contact: 'Contact', productOf: 'Trackly is a product of', newTab: '(opens in a new tab)' },
     form: {
       title: 'Get your free trial', sub: `${PRICE.trialDays} days with every feature, no card. We write back within one business day to set up your account.`,
       name: 'Your name', company: 'Company', email: 'Work email', team: 'People on your team', country: 'Country (optional)', message: 'Anything we should know? (optional)',
@@ -252,12 +252,24 @@ function Faq({ lang }: { lang: Lang }) {
   );
 }
 
+const GEOVANNIX_URL = 'https://geovannix.com/?utm_source=trackly&utm_medium=landing';
+
 function Footer({ lang }: { lang: Lang }) {
   const t = T[lang].footer;
   return (
     <footer className="border-t border-border">
       <div className="container py-8 flex flex-col sm:flex-row gap-4 items-center justify-between text-sm text-muted-foreground">
-        <p>Trackly · by Geovannix</p>
+        <p className="text-center sm:text-left">
+          {t.productOf}{' '}
+          <a
+            className="font-medium text-foreground underline-offset-4 hover:underline hover:text-primary rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            href={GEOVANNIX_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GeovanniX<span className="sr-only"> {t.newTab}</span>
+          </a>
+        </p>
         <nav className="flex flex-wrap gap-4">
           <Link className="hover:underline" to="/terms">{t.terms}</Link>
           <Link className="hover:underline" to="/privacy">{t.privacy}</Link>

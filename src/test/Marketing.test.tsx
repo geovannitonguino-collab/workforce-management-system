@@ -6,6 +6,8 @@ const requestTrial = vi.fn();
 vi.mock('@/lib/provider', () => ({ requestTrial: (...a: unknown[]) => requestTrial(...a) }));
 
 import { Landing, Pricing } from '@/pages/Marketing';
+import { setLang } from '@/i18n';
+import { act } from '@testing-library/react';
 
 describe('public pages', () => {
   beforeEach(() => requestTrial.mockReset());
@@ -40,5 +42,26 @@ describe('public pages', () => {
     render(<MemoryRouter><Landing /></MemoryRouter>);
     const hrefs = screen.getAllByRole('link').map(a => a.getAttribute('href'));
     for (const h of ['/login', '/pricing', '/terms', '/privacy', '/refunds']) expect(hrefs).toContain(h);
+  });
+
+  it.each([
+    ['es', 'Trackly es un producto de'],
+    ['en', 'Trackly is a product of'],
+  ] as const)('footer credits GeovanniX in %s, landing and pricing, opening a new tab safely', (lang, text) => {
+    act(() => setLang(lang));
+    for (const Page of [Landing, Pricing]) {
+      const { container, unmount } = render(<MemoryRouter><Page /></MemoryRouter>);
+      const footer = container.querySelector('footer')!;
+      const links = [...footer.querySelectorAll('a')].filter(a => a.textContent?.startsWith('GeovanniX'));
+      expect(links).toHaveLength(1);
+      const link = links[0];
+      expect(link.getAttribute('href')).toBe('https://geovannix.com/?utm_source=trackly&utm_medium=landing');
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(link.parentElement!.textContent).toContain(text);
+      // only in the footer: never in the header
+      expect([...container.querySelectorAll('header a')].some(a => a.getAttribute('href')?.includes('geovannix.com'))).toBe(false);
+      unmount();
+    }
   });
 });
