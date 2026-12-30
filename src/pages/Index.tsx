@@ -8,7 +8,7 @@ import AdminDashboard from '@/components/AdminDashboard';
 import { useAuth } from '@/lib/auth';
 import Login from '@/pages/Login';
 import { Landing } from '@/pages/Marketing';
-import { landingAuth } from '@/lib/supabase';
+import { hasStoredSession, landingAuth } from '@/lib/supabase';
 import ResetPassword from '@/pages/ResetPassword';
 import ChangePasswordDialog from '@/components/ChangePasswordDialog';
 import NotificationBell from '@/components/NotificationBell';
@@ -85,7 +85,8 @@ export default function Index() {
     window.setTimeout(() => document.getElementById(link)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
   };
 
-  if (authLoading) return null;
+  // nobody signed in on this browser: show the landing page at once instead of a blank screen while auth answers
+  if (authLoading) return pathname === '/' && !landingAuth.emailLink && !hasStoredSession() ? <Landing /> : null;
   if (recovering && session) return <ResetPassword />;
   // signed-out visitors on the home page see the public landing page; /login and email links go straight to sign-in
   if (!session) return pathname === '/' && !landingAuth.emailLink && !linkError ? <Landing /> : <Login />;

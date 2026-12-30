@@ -25,4 +25,12 @@ function readLandingAuthParams(): { recovery: boolean; error: string | null; ema
 }
 export const landingAuth = readLandingAuthParams();
 
+/** True when this browser keeps a sign-in (read synchronously, before the auth client answers). */
+export function hasStoredSession(): boolean {
+  try {
+    for (let i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i) ?? '')) return true;
+  } catch { /* storage blocked */ }
+  return false;
+}
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +9,8 @@ import { requestTrial } from '@/lib/provider';
 import { PRICE, YEAR_SAVING } from '@/lib/pricing';
 import { Check, Clock, CalendarDays, FileCheck2, Wallet, ShieldCheck, Smartphone, Loader2, CheckCircle2 } from 'lucide-react';
 import TracklyLogo from '@/components/TracklyLogo';
-import { useLang } from '@/i18n';
+import { useLang, useT } from '@/i18n';
+import { PATHS, applySeo, type MarketingPage } from '@/lib/seo';
 import LanguageToggle from '@/components/LanguageToggle';
 
 
@@ -22,6 +23,9 @@ const T = {
     heroSub: 'Trackly es el control de horas, permisos y nómina para empresas pequeñas y medianas. Tu equipo marca entrada y salida desde el celular, tú apruebas y sabes cuánto pagar.',
     trial: `Pedir prueba gratis de ${PRICE.trialDays} días`, trialNote: 'Sin tarjeta. Te creamos la cuenta y te ayudamos a cargar a tu equipo.',
     featuresTitle: 'Lo que hace Trackly',
+    americasTitle: 'Para empresas en toda América',
+    americasBody: 'Funciona en cualquier país del continente, de Canadá a Argentina: México, Guatemala, Costa Rica, Panamá, República Dominicana, Colombia, Ecuador, Perú, Chile, Estados Unidos y el resto de América. Al crear tu empresa eliges el país y Trackly llena la moneda y la zona horaria. Puedes pagar en moneda local o en dólares.',
+    americasTerms: 'Llámalo control de asistencia, reloj checador, control horario, marcación o registro de jornada: tu equipo marca entrada y salida desde el celular. Y la nómina, la planilla o la liquidación se estima con las reglas que tú defines.',
     features: [
       { icon: Smartphone, t: 'Marcación desde el celular', d: 'Entrada, salida, almuerzo y pausas desde cualquier teléfono o computador. Se instala como app, sin tiendas.' },
       { icon: CalendarDays, t: 'Permisos y vacaciones', d: 'Las personas piden permisos y vacaciones, suben su incapacidad médica y ven sus saldos. Tú apruebas o rechazas con un clic.' },
@@ -63,6 +67,9 @@ const T = {
     heroSub: 'Trackly is time tracking, leave and payroll for small and mid-sized businesses. Your team clocks in and out from their phone, you approve and know what to pay.',
     trial: `Request a ${PRICE.trialDays}-day free trial`, trialNote: 'No card needed. We set up your account and help you add your team.',
     featuresTitle: 'What Trackly does',
+    americasTitle: 'Built for businesses across the Americas',
+    americasBody: 'It works in any country from Canada to Argentina: the United States, Mexico, Guatemala, Costa Rica, Panama, the Dominican Republic, Colombia, Ecuador, Peru, Chile and the rest of the Americas. When you set up your company you pick the country and Trackly fills in the currency and time zone. Pay in local currency or in US dollars.',
+    americasTerms: 'Call it a time clock, attendance tracking, timesheets or a clock-in app: your team clocks in and out from their phone, and payroll is estimated with the rules you set.',
     features: [
       { icon: Smartphone, t: 'Clock in from any phone', d: 'Clock in, clock out, lunch and breaks from any phone or computer. It installs like an app, no app store needed.' },
       { icon: CalendarDays, t: 'Leave and vacation', d: 'People request leave and vacation, upload their medical notes and see their balances. You approve or reject in one click.' },
@@ -101,18 +108,46 @@ const T = {
 };
 
 
-function Header({ lang }: { lang: Lang }) {
+/** Fixed language from the address (/es, /en...) or, on / and /pricing, the browser's choice. Keeps the rest of the app in step. */
+function usePageLang(page: MarketingPage, fixed?: Lang): Lang {
+  const [current, setLang] = useLang();
+  const lang = fixed ?? current;
+  useEffect(() => { if (fixed && fixed !== current) setLang(fixed); }, [fixed, current, setLang]);
+  useEffect(() => applySeo(page, lang, fixed ? PATHS[page][fixed] : PATHS[page].default), [page, lang, fixed]);
+  return lang;
+}
+
+/** Where the links of a page go: the same language's addresses, or the browser-language ones. */
+const hrefs = (fixed?: Lang) => ({ home: fixed ? PATHS.home[fixed] : PATHS.home.default, pricing: fixed ? PATHS.pricing[fixed] : PATHS.pricing.default });
+
+/** On a language address, ES | EN are links to the same page in the other language, so search engines follow them too. */
+function PageLangLinks({ page, lang }: { page: MarketingPage; lang: Lang }) {
+  const t = useT();
+  return (
+    <div role="group" aria-label={t('lang.label')} className="inline-flex items-center rounded-full border border-border/60 bg-muted/60 p-0.5 text-xs font-semibold">
+      {(['es', 'en'] as const).map(l => (
+        <Link key={l} to={PATHS[page][l]} lang={l} hrefLang={l} aria-current={lang === l ? 'page' : undefined} title={t(l === 'es' ? 'lang.es' : 'lang.en')}
+          className={`rounded-full px-2.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${lang === l ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+          {l.toUpperCase()}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function Header({ lang, page, fixed }: { lang: Lang; page: MarketingPage; fixed?: Lang }) {
   const t = T[lang];
+  const to = hrefs(fixed);
   return (
     <header className="border-b border-border bg-background/90 backdrop-blur sticky top-0 z-10">
       <div className="container flex h-16 items-center justify-between gap-3">
-        <Link to="/" className="flex items-center gap-2 shrink-0">
+        <Link to={to.home} className="flex items-center gap-2 shrink-0">
           <TracklyLogo size={32} />
           <span className="font-serif text-lg font-semibold">Trackly</span>
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2">
-          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/pricing">{t.nav.pricing}</Link></Button>
-          <LanguageToggle />
+          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to={to.pricing}>{t.nav.pricing}</Link></Button>
+          {fixed ? <PageLangLinks page={page} lang={lang} /> : <LanguageToggle />}
           <Button asChild size="sm"><Link to="/login">{t.nav.signIn}</Link></Button>
         </nav>
       </div>
@@ -120,7 +155,9 @@ function Header({ lang }: { lang: Lang }) {
   );
 }
 
-function PricingBlock({ lang }: { lang: Lang }) {
+function PricingBlock({ lang, main = false }: { lang: Lang; main?: boolean }) {
+  // on the pricing page this is the page's main heading
+  const Heading = main ? 'h1' : 'h2';
   const t = T[lang];
   const [people, setPeople] = useState(10);
   const [cycle, setCycle] = useState<Cycle>('year');
@@ -129,7 +166,7 @@ function PricingBlock({ lang }: { lang: Lang }) {
   const perMonth = base + PRICE.seat * n;
   return (
     <section id="pricing" className="container max-w-4xl py-16">
-      <h2 className="font-serif text-3xl font-semibold text-center">{t.pricingTitle}</h2>
+      <Heading className="font-serif text-3xl font-semibold text-center">{t.pricingTitle}</Heading>
       <p className="text-muted-foreground text-center mt-2">{t.pricingSub}</p>
       <div className="mt-6 flex flex-col items-center gap-2">
         <div role="group" aria-label={`${t.monthly} / ${t.yearly}`} className="flex items-center gap-1 bg-muted rounded-full p-1">
@@ -281,12 +318,12 @@ function Footer({ lang }: { lang: Lang }) {
   );
 }
 
-export function Landing() {
-  const [lang] = useLang();
+export function Landing({ lang: fixed }: { lang?: Lang } = {}) {
+  const lang = usePageLang('home', fixed);
   const t = T[lang];
   return (
     <div className="min-h-dvh bg-background">
-      <Header lang={lang} />
+      <Header lang={lang} page="home" fixed={fixed} />
       <main>
         <section className="relative overflow-hidden bg-primary text-primary-foreground">
           <svg aria-hidden className="absolute inset-0 h-full w-full opacity-[0.18]" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
@@ -301,7 +338,7 @@ export function Landing() {
             <p className="mt-6 text-lg text-primary-foreground/80 leading-relaxed max-w-2xl">{t.heroSub}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" variant="secondary"><a href="#trial">{t.trial}</a></Button>
-              <Button asChild size="lg" variant="outline" className="bg-transparent text-primary-foreground border-primary-foreground/40 hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/pricing">{t.nav.pricing}</Link></Button>
+              <Button asChild size="lg" variant="outline" className="bg-transparent text-primary-foreground border-primary-foreground/40 hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to={hrefs(fixed).pricing}>{t.nav.pricing}</Link></Button>
             </div>
             <p className="mt-3 text-sm text-primary-foreground/65">{t.trialNote}</p>
           </div>
@@ -320,7 +357,15 @@ export function Landing() {
           </div>
         </section>
 
-        <div className="bg-muted/40"><PricingBlock lang={lang} /></div>
+        <section className="border-y border-border bg-muted/40" aria-labelledby="americas-title">
+          <div className="container py-14 max-w-3xl text-center space-y-4">
+            <h2 id="americas-title" className="font-serif text-3xl font-semibold">{t.americasTitle}</h2>
+            <p className="text-muted-foreground leading-relaxed">{t.americasBody}</p>
+            <p className="text-muted-foreground leading-relaxed">{t.americasTerms}</p>
+          </div>
+        </section>
+
+        <PricingBlock lang={lang} />
         <TrialForm lang={lang} />
         <Faq lang={lang} />
       </main>
@@ -329,13 +374,13 @@ export function Landing() {
   );
 }
 
-export function Pricing() {
-  const [lang] = useLang();
+export function Pricing({ lang: fixed }: { lang?: Lang } = {}) {
+  const lang = usePageLang('pricing', fixed);
   return (
     <div className="min-h-dvh bg-background flex flex-col">
-      <Header lang={lang} />
+      <Header lang={lang} page="pricing" fixed={fixed} />
       <main className="flex-1">
-        <PricingBlock lang={lang} />
+        <PricingBlock lang={lang} main />
         <div className="bg-muted/40"><TrialForm lang={lang} /></div>
         <Faq lang={lang} />
       </main>

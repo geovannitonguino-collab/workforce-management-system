@@ -1,8 +1,14 @@
 {
   "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/es", "destination": "/es/index.html" },
+    { "source": "/en", "destination": "/en/index.html" },
+    { "source": "/pricing", "destination": "/pricing/index.html" },
+    { "source": "/es/precios", "destination": "/es/precios/index.html" },
+    { "source": "/en/pricing", "destination": "/en/pricing/index.html" },
     {
       "source": "/((?!assets/|api/).*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ],
   "headers": [

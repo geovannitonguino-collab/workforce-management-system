@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth";
 import Index from "./pages/Index.tsx";
 import Legal from "./pages/Legal.tsx";
-import { Pricing } from "./pages/Marketing.tsx";
+import { Landing, Pricing } from "./pages/Marketing.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import { lazy, Suspense } from "react";
 
@@ -26,6 +26,11 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/login" element={<Index />} />
           <Route path="/pricing" element={<Pricing />} />
+          {/* one address per language for search engines; / and /pricing keep following the browser */}
+          <Route path="/es" element={<Landing lang="es" />} />
+          <Route path="/en" element={<Landing lang="en" />} />
+          <Route path="/es/precios" element={<Pricing lang="es" />} />
+          <Route path="/en/pricing" element={<Pricing lang="en" />} />
           <Route path="/terms" element={<Legal kind="terms" />} />
           <Route path="/privacy" element={<Legal kind="privacy" />} />
           <Route path="/refunds" element={<Legal kind="refunds" />} />

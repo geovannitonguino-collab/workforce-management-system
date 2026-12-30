@@ -12,3 +12,7 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /provider
+Disallow: /api/
+
+Sitemap: https://trackly.geovannix.com/sitemap.xml
